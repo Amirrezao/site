@@ -1,0 +1,13 @@
+{
+  "name": "Site",
+  "tagline": "website review agent",
+  "address": "https://amirrezao.github.io/site/",
+  "repository": "amirrezao/site",
+  "server": "",
+  "author": {
+    "name": "Amirreza Ashab",
+    "github": "https://github.com/amirrezao",
+    "linkedin": "",
+    "email": ""
+  }
+}

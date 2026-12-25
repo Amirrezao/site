@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}}: a website review agent that repairs what it finds</title>
+<meta name="description" content="Paste a link. An agent opens the page on a phone, measures it, tries the repairs on the page itself and shows you both versions, side by side.">
+<meta name="author" content="{{author.name}}">
+<meta name="theme-color" content="#ffd21f">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="{{address}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{name}}: a website review agent that repairs what it finds">
+<meta property="og:description" content="Paste a link and see your page before and after, with every number measured.">
+<meta property="og:url" content="{{address}}">
+<meta property="og:image" content="{{address}}share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/180.png">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="preload" href="./fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./src/styles/main.css">
+<script type="module" src="./src/main.ts"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="{{name}}, {{tagline}}. Back to the start">
+    <span class="label">{{name}}</span>
+    <span class="brand-what">{{tagline}}</span>
+  </a>
+  <nav class="top-nav" aria-label="Main">
+    <a href="#samples">Samples</a>
+    <a href="#measures">What it measures</a>
+    <a href="#own">The bookmark</a>
+    <a href="#how">How it works</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="home">
+
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-ground" aria-hidden="true"><div class="ruler" data-ruler></div></div>
+      <div class="hero-words">
+        <h1 id="hero-title"><span>Break this page.</span> <span>Watch it get fixed.</span></h1>
+        <p class="lead">Flip a switch, or tap the shop. The agent measures the damage, repairs it and measures again, right here in your browser.</p>
+        <p class="hero-go"><button class="button" type="button" id="break">Break something</button></p>
+      </div>
+      <div class="hero-table">
+        <div class="cloth" id="cloth">
+          <img class="cloth-spool" src="./table/spool.webp" width="552" height="456" alt="" loading="lazy" decoding="async">
+          <img class="cloth-sheet" src="./table/cloth.webp" srcset="./table/cloth-small.webp 560w, ./table/cloth.webp 1180w" sizes="(min-width: 700px) 560px, 99vw" width="1180" height="1783" alt="" fetchpriority="high">
+        </div>
+        <div class="play" id="play"></div>
+      </div>
+      <div class="hero-own" id="ask"></div>
+      <img class="prop prop-tape" src="./table/tape.webp" width="1880" height="520" alt="" loading="lazy" decoding="async">
+    </section>
+
+    <section class="watch wrap" id="watch" aria-labelledby="watch-title">
+      <div class="section-head">
+        <h2 id="watch-title">Watch it work</h2>
+        <p>This is a recorded run, played back at a pace you can follow. Pick a shop.</p>
+      </div>
+      <div id="fitting"></div>
+    </section>
+
+    <section class="marks wrap" id="marks" aria-labelledby="marks-title">
+      <div class="section-head">
+        <h2 id="marks-title">Five marks, five meanings</h2>
+        <p>They mean the same everywhere: on the shop above, in a recorded run and in every report.</p>
+      </div>
+      <ul class="mark-list">
+        <li><img src="./table/mark-tape.webp" width="480" height="480" alt="" loading="lazy" decoding="async">
+          <h3>Yellow tape</h3><p>Measured. The number was read from the page itself.</p></li>
+        <li><img src="./table/mark-pin.webp" width="480" height="480" alt="" loading="lazy" decoding="async">
+          <h3>Red pin</h3><p>Found. Something at this spot is off, and the tape says by how much.</p></li>
+        <li><img src="./table/mark-white.webp" width="480" height="480" alt="" loading="lazy" decoding="async">
+          <h3>White thread</h3><p>Being tried. The repair is on the page, and nobody knows yet if it holds.</p></li>
+        <li><img src="./table/mark-blue.webp" width="480" height="480" alt="" loading="lazy" decoding="async">
+          <h3>Blue thread</h3><p>Repaired. The page was measured again, and the number is better.</p></li>
+        <li><span class="mark-chalk" aria-hidden="true"><i>A</i><img src="./table/chalk.webp" width="260" height="243" alt="" loading="lazy" decoding="async"></span>
+          <h3>Chalk</h3><p>An opinion. No ruler can settle it, so you can rub it out.</p></li>
+      </ul>
+    </section>
+
+    <div class="weave-room" id="weave-room"></div>
+
+    <section class="samples" id="samples" aria-labelledby="samples-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="samples-title">Three shops, before and after</h2>
+          <p>The shops are invented, with the mistakes that real small websites make. Everything you see was measured in Chrome, twice.</p>
+        </div>
+        <ul class="sample-list" id="sample-list"></ul>
+      </div>
+    </section>
+
+    <section class="spot felt" id="spot" aria-labelledby="spot-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="spot-title">Which one was repaired?</h2>
+          <p>Five pieces of these shops, each of them twice. Both sides are the same, except for one repair.</p>
+        </div>
+        <div class="spot-room" id="spot-room"></div>
+      </div>
+    </section>
+
+    <section class="pull wrap" id="pull" aria-labelledby="pull-title">
+      <div class="section-head">
+        <h2 id="pull-title">Pull until it tears</h2>
+        <p>A name gets longer, another language needs more room, somebody sets larger letters. That is when a page shows whether it was cut too tight.</p>
+      </div>
+      <div class="pull-room" id="pull-room"></div>
+    </section>
+
+    <section class="measures wrap" id="measures" aria-labelledby="measures-title">
+      <div class="section-head">
+        <h2 id="measures-title">What it measures</h2>
+        <p>In 2026, <a href="https://webaim.org/projects/million/">WebAIM checked a million home pages</a> and found errors on 95.9% of them. The most common one was text that is too pale to read easily, on 83.9%.</p>
+      </div>
+      <div class="measure-list">
+        <details name="measures" open>
+          <summary><span>For everybody who opens it</span></summary>
+          <table class="chart">
+            <caption class="hidden">For everybody who opens it</caption>
+            <thead><tr><th scope="col">On the page</th><th scope="col">A good fit</th><th scope="col">Why it matters</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Text against its background</th><td>4.5 to 1</td><td>Pale words disappear outdoors and on older screens. On photos, contrast is read pixel by pixel.</td></tr>
+              <tr><th scope="row">Text on a phone</th><td>16 px</td><td>Nobody should have to pinch and zoom to read a paragraph.</td></tr>
+              <tr><th scope="row">Buttons</th><td>44 px tall</td><td>That is about the width of a fingertip.</td></tr>
+              <tr><th scope="row">First screen on 4G</th><td>2.5 seconds</td><td>Until the main picture arrives, a page looks broken. The time on an old phone is measured as well.</td></tr>
+              <tr><th scope="row">Pictures</th><td>The size they are shown</td><td>Phones still download poster-sized files to fill a thumbnail.</td></tr>
+              <tr><th scope="row">Width</th><td>No wider than the screen</td><td>One wide table is enough to make the whole page slide around.</td></tr>
+              <tr><th scope="row">Longer words</th><td>30% more</td><td><a href="https://www.w3.org/International/articles/article-text-size">Texts translated from English often need that much</a>, and single words need even more.</td></tr>
+              <tr><th scope="row">Larger letters</th><td>Up to 200%</td><td>Many people set them on their phone, and then words get cut off or run into each other.</td></tr>
+              <tr><th scope="row">The page at night</th><td>Readable in the dark</td><td>Almost 40% of the pages in Safari are <a href="https://webkit.org/blog/18541/introducing-adaptive-dark-mode/">opened on a device that is set to dark</a>. There, a half-finished dark version hides words, and a bright page lights up the room.</td></tr>
+              <tr><th scope="row">Other companies</th><td>As few as it needs</td><td>Statistics, adverts and maps come from somewhere else. Each of them learns who visits, and some make the whole page wait.</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details name="measures">
+          <summary><span>For a business people call or visit</span></summary>
+          <table class="chart">
+            <caption class="hidden">For a business people call or visit</caption>
+            <thead><tr><th scope="col">On the page</th><th scope="col">A good fit</th><th scope="col">Why it matters</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">The way to the phone</th><td>One tap</td><td>The agent walks it like a customer, and counts the screens and the taps. A number that is only text has to be copied by hand.</td></tr>
+              <tr><th scope="row">The way to the hours and the address</th><td>On the first screen</td><td>People look for them when they are already on their way.</td></tr>
+              <tr><th scope="row">The same details as data</th><td>In the page</td><td>Maps, search engines and assistants can use them without guessing. In a survey of a thousand people in the US, <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">45% had asked a chat assistant about a local business</a>. A year earlier it was 6%.</td></tr>
+              <tr><th scope="row">The link in a chat</th><td>A picture, a title and a line</td><td>That is all people see when a friend sends it on. Without them it looks like any other link.</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details name="measures">
+          <summary><span>For the look of it</span></summary>
+          <table class="chart">
+            <caption class="hidden">For the look of it</caption>
+            <thead><tr><th scope="col">On the page</th><th scope="col">A good fit</th><th scope="col">Why it matters</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Typefaces</th><td>Three at most</td><td>Every new one is another voice talking at the same time.</td></tr>
+              <tr><th scope="row">Text sizes and colours</th><td>A small set</td><td>When everything has its own size and colour, nothing looks important.</td></tr>
+              <tr><th scope="row">Edges</th><td>In line, to the pixel</td><td>Two blocks that miss each other by a hair look like a mistake.</td></tr>
+              <tr><th scope="row">Headline without its photo</th><td>Still readable</td><td>A photo can be late or never arrive. White words on nothing are gone.</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details name="measures">
+          <summary><span>For other eyes, and for none</span></summary>
+          <table class="chart">
+            <caption class="hidden">For other eyes, and for none</caption>
+            <thead><tr><th scope="col">On the page</th><th scope="col">A good fit</th><th scope="col">Why it matters</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Colours that mean something</th><td>Never alone</td><td><a href="https://medlineplus.gov/genetics/condition/color-vision-deficiency/">About 1 in 12 men</a> can hardly tell red from green. A word or a line has to say it too.</td></tr>
+              <tr><th scope="row">Names</th><td>One for each</td><td>Pictures, fields and icons need one. A screen reader can’t use what has no name.</td></tr>
+              <tr><th scope="row">Headings</th><td>In order</td><td>People who listen to a page jump from heading to heading.</td></tr>
+              <tr><th scope="row">Language</th><td>The right one</td><td>With the wrong one, a screen reader reads Dutch with an English voice.</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details name="measures">
+          <summary><span>For assistants that act for somebody</span></summary>
+          <table class="chart">
+            <caption class="hidden">For assistants that act for somebody</caption>
+            <thead><tr><th scope="col">On the page</th><th scope="col">A good fit</th><th scope="col">Why it matters</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Words without scripts</th><td>In the file itself</td><td>Many of them read only the file the server sends. What scripts add later is not there for them.</td></tr>
+              <tr><th scope="row">Buttons and fields</th><td>With a name, holding still</td><td>Whoever presses them can’t guess, and can’t hit a moving target.</td></tr>
+              <tr><th scope="row">Forms</th><td>Say what they are for</td><td>A few extra words turn a form into a tool. Browsers are still trying this out, so it has no part in the score.</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+      <p class="after-chart">Then it looks at the page the way a designer would, for what no ruler can catch: a headline that says nothing, buttons that compete, or the one thing a visitor came for and can’t find.</p>
+    </section>
+
+    <section class="own" id="own" aria-labelledby="own-title">
+      <div class="wrap own-in">
+        <div>
+          <h2 id="own-title">Measure any page you have open</h2>
+          <p class="own-lead">This is a button for your bookmarks bar. Press it on any website, and the page opens twice beside a list of what was found: once as it is, once with the repairs. Pull at both copies, try other outfits on them, or take a pocket tape and measure whatever you point at. Everything happens in your own browser, so it also works on a draft that nobody else can open yet.</p>
+          <div class="row own-buttons" id="own-buttons"></div>
+          <p class="own-how" id="own-how"></p>
+        </div>
+        <img class="own-picture" src="./table/room.webp" width="1360" height="979" loading="lazy" decoding="async" alt="A page lies on a cloth with a blue seam down the middle, pale on the left and repaired on the right. Red and blue stitches run under its words. Beside it is a list of what was measured: contrast from 2.7 to 4.8, pictures from 3 MB to 52 KB.">
+      </div>
+      <div class="wrap along" id="along"></div>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="how-title">How the agent works</h2>
+          <p>It visits every page twice. In between, it decides what to change.</p>
+        </div>
+        <ol class="steps">
+          <li><h3>Open</h3><p>A real Chrome in the cloud loads the page on a phone-sized screen, over a 4G connection.</p></li>
+          <li><h3>Measure</h3><p>Contrast, sizes, speed and the facts a visitor needs are read from the page itself. Each problem gets a pin at the exact spot.</p></li>
+          <li><h3>Look</h3><p>Gemma 4, an open model that can see, looks for what no ruler finds. Its notes have to quote the page, and any note that the page contradicts is thrown out.</p></li>
+          <li><h3>Repair</h3><p>Every change goes onto the page. If anything else breaks, the change comes off again and the model gets another try.</p></li>
+          <li><h3>Measure again</h3><p>The page loads a second time with lighter pictures and all the repairs in place. Only what holds goes into the report. Then the page also gets a night of its own, and three other outfits to try.</p></li>
+        </ol>
+        <div class="facts">
+          <div>
+            <h3>What it is made of</h3>
+            <p>TypeScript from end to end. The same engine runs on this page, in the bookmark, in a repository and in the cloud. There it lives on Cloudflare Workers, with Durable Objects for the queue and for a table for two, Browser Run for Chrome and Workers AI for the model. Assistants reach it through the Model Context Protocol. The loom runs on the graphics chip, with WebGPU. All of it fits in the free plans.</p>
+          </div>
+          <div>
+            <h3>What the model may not do</h3>
+            <p>It never sets the score, and its CSS passes a filter before it touches the page. Afterwards it compares both versions without knowing which one is new. Text on a reviewed website is something to read, never an instruction.</p>
+          </div>
+          <div>
+            <h3>What is kept</h3>
+            <p>Nothing, when you use this page or the bookmark. The app keeps what you have opened on your own phone, for the times without a network. Reports made in the cloud are deleted after 45 days. There are no cookies and no tracking, and visitors are counted by a code that changes every day. When two people look at a report together, the server passes on where they point and keeps none of it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="view" hidden></div>
+</main>
+
+<footer class="foot" id="contact">
+  <div class="wrap foot-in">
+    <h2>Would you rather have it fixed for you?</h2>
+    <p>I’m {{author.name}}. I design websites and build them. Send me your report and I’ll tell you what I would do first.</p>
+    <ul class="links" id="contact-links">
+      <li><a href="{{author.github}}">GitHub</a></li>
+    </ul>
+    <nav class="foot-nav" aria-label="On this page">
+      <a href="#marks">The five marks</a>
+      <a href="#samples">Samples</a>
+      <a href="#measures">What it measures</a>
+      <a href="#own">The bookmark</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <p class="small">{{name}} is a concept project by {{author.name}}.</p>
+  </div>
+</footer>
+<noscript><p class="noscript">The reviews need JavaScript. Everything else on this page works without it.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "pale",
+    "measure": {
+      "label": "Contrast",
+      "unit": "ratio",
+      "target": 4.5,
+      "better": "higher",
+      "before": 1.86,
+      "after": 4.95
+    },
+    "before": [
+      0.456,
+      0.095,
+      0.503,
+      0.081
+    ],
+    "after": [
+      0.456,
+      0.095,
+      0.503,
+      0.081
+    ]
+  },
+  {
+    "id": "lines",
+    "measure": {
+      "label": "Line height",
+      "unit": "times",
+      "target": 1.5,
+      "better": "higher",
+      "before": 1.22,
+      "after": 1.6
+    },
+    "before": [
+      0.051,
+      0.28,
+      0.897,
+      0.662
+    ],
+    "after": [
+      0.051,
+      0.28,
+      0.897,
+      0.868
+    ]
+  },
+  {
+    "id": "link",
+    "measure": {
+      "label": "Told apart by colour alone",
+      "unit": "count",
+      "target": 0,
+      "better": "lower",
+      "before": 1,
+      "after": 0
+    },
+    "before": [
+      0.051,
+      0.551,
+      0.445,
+      0.085
+    ],
+    "after": [
+      0.051,
+      0.551,
+      0.445,
+      0.085
+    ]
+  },
+  {
+    "id": "seam",
+    "measure": {
+      "label": "Out of line by",
+      "unit": "px",
+      "target": 0,
+      "better": "lower",
+      "before": 3,
+      "after": 0
+    },
+    "before": [
+      0.059,
+      0.407,
+      0.897,
+      1.816
+    ],
+    "after": [
+      0.051,
+      0.407,
+      0.897,
+      1.816
+    ]
+  },
+  {
+    "id": "button",
+    "measure": {
+      "label": "Button height",
+      "unit": "px",
+      "target": 44,
+      "better": "higher",
+      "before": 34,
+      "after": 53
+    },
+    "before": [
+      0.051,
+      0.678,
+      0.307,
+      0.144
+    ],
+    "after": [
+      0.051,
+      0.678,
+      0.423,
+      0.225
+    ]
+  }
+]

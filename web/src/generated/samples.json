@@ -1,0 +1,273 @@
+[
+  {
+    "id": "lupo",
+    "name": "Trattoria Lupo",
+    "trade": "A restaurant",
+    "summary": "The food and the story are lovely, but the page whispers. People who want a table have to look for the button, the hours and the phone number.",
+    "score": {
+      "before": 26,
+      "after": 100
+    },
+    "found": 27,
+    "repaired": 26,
+    "telling": [
+      {
+        "id": "contrast-photo",
+        "measure": {
+          "label": "Contrast on the photo",
+          "unit": "ratio",
+          "target": 4.5,
+          "better": "higher",
+          "before": 1.34,
+          "after": 6.56
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 71.4,
+            "y": 185.5,
+            "w": 247.3,
+            "h": 92
+          },
+          "after": {
+            "x": 24,
+            "y": 155.5,
+            "w": 342,
+            "h": 132
+          }
+        }
+      },
+      {
+        "id": "slow-main",
+        "measure": {
+          "label": "First screen ready",
+          "unit": "s",
+          "target": 2.5,
+          "better": "lower",
+          "before": 5.56,
+          "after": 0.75
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 0,
+            "y": 64,
+            "w": 390,
+            "h": 430
+          }
+        }
+      },
+      {
+        "id": "tap-small",
+        "measure": {
+          "label": "Button height",
+          "unit": "px",
+          "target": 44,
+          "better": "higher",
+          "before": 27,
+          "after": 44
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 150.7,
+            "y": 343.5,
+            "w": 88.5,
+            "h": 27
+          },
+          "after": {
+            "x": 133,
+            "y": 355.5,
+            "w": 124,
+            "h": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "fern",
+    "name": "Fern & Fold",
+    "trade": "A flower shop",
+    "summary": "A warm little shop with a page that is almost invisible. The words are so pale that the flowers do all the talking.",
+    "score": {
+      "before": 32,
+      "after": 94
+    },
+    "found": 24,
+    "repaired": 22,
+    "telling": [
+      {
+        "id": "contrast",
+        "measure": {
+          "label": "Contrast",
+          "unit": "ratio",
+          "target": 3,
+          "better": "higher",
+          "before": 1.47,
+          "after": 3.26
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 16,
+            "y": 16,
+            "w": 151.8,
+            "h": 40
+          },
+          "after": {
+            "x": 16,
+            "y": 16,
+            "w": 151.8,
+            "h": 40
+          }
+        }
+      },
+      {
+        "id": "slow-main",
+        "measure": {
+          "label": "First screen ready",
+          "unit": "s",
+          "target": 2.5,
+          "better": "lower",
+          "before": 6.59,
+          "after": 0.42
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 0,
+            "y": 72,
+            "w": 390,
+            "h": 260
+          },
+          "after": {
+            "x": 0,
+            "y": 72,
+            "w": 390,
+            "h": 260
+          }
+        }
+      },
+      {
+        "id": "tap-small",
+        "measure": {
+          "label": "Button height",
+          "unit": "px",
+          "target": 44,
+          "better": "higher",
+          "before": 33.5,
+          "after": 44
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 114.7,
+            "y": 2211.8,
+            "w": 160.6,
+            "h": 33.5
+          },
+          "after": {
+            "x": 114.7,
+            "y": 2249.4,
+            "w": 160.6,
+            "h": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "northside",
+    "name": "Northside Cycles",
+    "trade": "A bike workshop",
+    "later": "northside-later",
+    "summary": "A clear promise and honest prices, on a page that is hard to read and slides around under your thumb.",
+    "score": {
+      "before": 31,
+      "after": 92
+    },
+    "found": 24,
+    "repaired": 21,
+    "telling": [
+      {
+        "id": "contrast",
+        "measure": {
+          "label": "Contrast",
+          "unit": "ratio",
+          "target": 4.5,
+          "better": "higher",
+          "before": 2.66,
+          "after": 4.76
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 26.5
+          },
+          "after": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 60
+          }
+        }
+      },
+      {
+        "id": "slow-main",
+        "measure": {
+          "label": "First screen ready",
+          "unit": "s",
+          "target": 2.5,
+          "better": "lower",
+          "before": 3.87,
+          "after": 0.55
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 0,
+            "y": 115.8,
+            "w": 390,
+            "h": 260
+          },
+          "after": {
+            "x": 0,
+            "y": 149.3,
+            "w": 390,
+            "h": 260
+          }
+        }
+      },
+      {
+        "id": "sideways",
+        "measure": {
+          "label": "Too wide by",
+          "unit": "px",
+          "target": 0,
+          "better": "lower",
+          "before": 270,
+          "after": 0
+        },
+        "mark": {
+          "view": "phone",
+          "before": {
+            "x": 20,
+            "y": 695.1,
+            "w": 640,
+            "h": 198.2
+          },
+          "after": {
+            "x": 20,
+            "y": 747.6,
+            "w": 350,
+            "h": 311.3
+          }
+        }
+      }
+    ]
+  }
+]
