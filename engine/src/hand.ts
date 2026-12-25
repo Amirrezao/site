@@ -121,9 +121,8 @@ export async function reviewByHand(old: Probe, fresh: Probe, url: string, onStep
   });
 
   const labels = labelsFor(groups, null);
-  const base = await is('health');
-  const worn = await wear(is, first.changes, labels, base, (rule) => onStep({ kind: 'dropped', title: RULES[rule]?.title(1) ?? rule }));
-  const { dropped } = worn;
+  const worn = await wear(is, first.changes, labels, await is('health'), (rule) => onStep({ kind: 'dropped', title: RULES[rule]?.title(1) ?? rule }));
+  const { dropped, base } = worn;
   const kept = await lookAgain(is, worn.kept, labels, base);
   onStep({ kind: 'repaired' });
   const css = await is('apply', kept, labels);

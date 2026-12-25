@@ -4,6 +4,8 @@ import type { Critic, Look, Note, Notes, Verdict } from './critic';
 /** Sends one request to the model and returns whatever it answered. */
 export type Runner = (input: Record<string, unknown>) => Promise<unknown>;
 
+const PATIENCE = 45_000;
+
 const RULES = `You are a senior web designer. You look at the website of a small business on a phone and tell the owner, kindly and honestly, what gets in the way of their visitors.
 
 How to write
@@ -69,6 +71,10 @@ const SCHEMA = {
   },
 };
 
+/** What it is asked for when the long answer did not arrive. */
+const { summary, good, problems, description } = SCHEMA.properties;
+const SHORT = { ...SCHEMA, required: ['summary', 'good', 'problems', 'description'], properties: { summary, good, problems: { ...problems, maxItems: 2 }, description } };
+
 /** Text from the website, made harmless: one line, no brackets that could close the page block. */
 const quote = (value: string, max: number): string =>
   value.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -105,10 +111,33 @@ export function readAnswer(raw: unknown): unknown {
   }
   if (typeof value !== 'string') return value;
   const from = value.indexOf('{');
-  const to = value.lastIndexOf('}');
-  if (from < 0 || to <= from) return null;
+  if (from < 0) return null;
   try {
-    return JSON.parse(value.slice(from, to + 1));
+    return JSON.parse(value.slice(from, value.lastIndexOf('}') + 1));
+  } catch {
+    return whatArrived(value.slice(from));
+  }
+}
+
+/** An answer that breaks off in the middle still says something. This keeps everything up to the last complete piece. */
+function whatArrived(answer: string): unknown {
+  const open: string[] = [];
+  let [whole, quoted] = ['', false];
+  for (let i = 0; i < answer.length; i++) {
+    const c = answer[i]!;
+    if (quoted) {
+      if (c === '\\') i++;
+      else quoted = c !== '"';
+    } else if (c === '"') quoted = true;
+    else if (c === '{') open.push('}');
+    else if (c === '[') open.push(']');
+    else if (c === '}' || c === ']') {
+      open.pop();
+      whole = answer.slice(0, i + 1) + [...open].reverse().join('');
+    } else if (c === ',' && open.length === 1) whole = `${answer.slice(0, i)}}`;
+  }
+  try {
+    return whole ? JSON.parse(whole) : null;
   } catch {
     return null;
   }
@@ -190,10 +219,20 @@ export function gemma(run: Runner, name = 'Gemma 4 26B'): Critic {
   return {
     name,
     async look(page) {
+      const started = Date.now();
       const content = [{ type: 'text', text: describe(page) }, picture(page.phone), picture(page.marked), picture(page.laptop)];
-      const notes = readNotes(await ask(content, SCHEMA, 1500), page);
-      if (!notes) throw new Error('The model gave no usable answer.');
-      return notes;
+      let reason: unknown = 'The model gave no usable answer.';
+      for (const [schema, tokens] of [[SCHEMA, 2600], [SHORT, 1300]] as const) {
+        try {
+          const notes = readNotes(await ask(content, schema, tokens), page);
+          if (notes) return notes;
+        } catch (error) {
+          reason = error;
+        }
+        // Nobody waits for a second answer when the first one took ages.
+        if (Date.now() - started > PATIENCE) break;
+      }
+      throw new Error(String(reason));
     },
     async repair(note, css, reason, page) {
       const near = page.items.filter((i) => note.elements.includes(i.id));

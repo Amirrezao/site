@@ -21,6 +21,8 @@ export const LIMITS = {
   keepMs: 45 * 24 * 3_600_000,
   /** The free plan opens one new browser every 20 seconds. */
   launchGapMs: 20_500,
+  /** The longest the model may work on one answer. */
+  answerMs: 50_000,
   /** The longest a single review may take. */
   reviewMs: 150_000,
   /** The longest an old copy from the archive may take. */

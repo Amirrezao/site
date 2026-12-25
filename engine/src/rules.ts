@@ -29,7 +29,7 @@ export const RULES: Record<string, Rule> = {
     area: 'reading',
     title: () => 'The words get lost on the photo',
     why: 'The photo is bright and busy right behind the text, so the first line people should read is the hardest one to read.',
-    note: 'Lay a soft shade over the photo.',
+    note: 'Give the words a stronger colour, or lay a soft shade over the photo.',
     weight: () => 3,
     measure: { label: 'Contrast on the photo', unit: 'ratio', target: 4.5, better: 'higher' },
   },

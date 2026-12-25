@@ -316,13 +316,23 @@ export function stretch(again = false): StretchResult {
   return last;
 }
 
+/** Breaking a word is the last way out. Where that would already happen at today's size, it is no help. */
+function breaksToday(el: Element): boolean {
+  const { style } = el as HTMLElement;
+  const [own, tall] = [style.overflowWrap, el.getBoundingClientRect().height];
+  style.overflowWrap = 'anywhere';
+  const breaks = el.getBoundingClientRect().height > tall + 2;
+  style.overflowWrap = own;
+  return breaks;
+}
+
 /** What to change so that the same words fit next time. */
 export function mend(el: Element, kind: string): { target: Element; decls: Record<string, string> }[] {
   const out: { target: Element; decls: Record<string, string> }[] = [];
   const style = getComputedStyle(el);
   const own: Record<string, string> = {};
   if (/nowrap|pre$/.test(style.whiteSpace)) own['white-space'] = 'normal';
-  if (kind === 'out' || kind === 'spill') own['overflow-wrap'] = 'anywhere';
+  if ((kind === 'out' || kind === 'spill') && !breaksToday(el)) own['overflow-wrap'] = 'anywhere';
   const fixed = (at: Element, side: 'width' | 'height'): boolean => /px|r?em|v[wh]/.test(String((at as HTMLElement).computedStyleMap().get(side)));
   const box = boxAround(el);
   for (const target of new Set([el, box].filter((e): e is Element => e !== null))) {

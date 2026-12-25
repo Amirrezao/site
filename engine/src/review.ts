@@ -147,7 +147,7 @@ function formCode(second: SecondVisit): string {
 }
 
 /** Goes up when the checks change. Then nobody gets an older report as the answer to a new question. */
-export const EDITION = 2;
+export const EDITION = 3;
 
 /** Reviews one page from start to finish. */
 export async function review(url: string, host: Host, options: ReviewOptions): Promise<Report> {
@@ -242,7 +242,10 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
   };
   if (host.critic) {
     step('think', 'Looking at the page the way a designer would.');
-    notes = await host.critic.look(look).catch(() => null);
+    notes = await host.critic.look(look).catch((error: unknown) => {
+      console.error('No notes from the model.', error);
+      return null;
+    });
     if (notes) {
       const proven = prove(notes.problems, look);
       notes.problems = proven.held;

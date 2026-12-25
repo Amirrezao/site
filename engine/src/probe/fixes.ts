@@ -1,6 +1,6 @@
 import { chroma, contrast, hex, luminance, over, parseColor, pushApart, type Rgba } from './color';
 import {
-  backdrop, boxOf, find, looksLikeButton, needed, ownText, pageUrl, pathOf, selectorFor, selectorsFor, strongSelectorFor, words,
+  backdrop, boxOf, find, isSeen, looksLikeButton, loudest, needed, ownText, pageUrl, pathOf, selectorFor, selectorsFor, strongSelectorFor, textElements, words,
 } from './dom';
 import { localData } from './business';
 import { barItems } from './errands';
@@ -32,6 +32,8 @@ function harmless(decls: Record<string, string>, twin: Element): (other: Element
     if (decls['text-align']) return false;
     if (decls['max-width'] && /center|right|end/.test(style.textAlign)) return false;
     if (!color && !ground) return true;
+    // An empty box behind the words knows nothing about them, so nobody can tell what it would do there.
+    if (ground && !ownText(other) && !words(other)) return false;
     const readable = [other, ...other.querySelectorAll('*')].slice(0, 60).filter((el) => ownText(el));
     return readable.every((el) => {
       const own = getComputedStyle(el);
@@ -84,13 +86,16 @@ interface Repaint {
 function deepen(el: Element, ground: Element, color: Rgba, ink: Rgba, need: number): Repaint[] {
   const deeper = pushApart(color, [255, 255, 255, 1], need);
   if (!deeper || luminance(ink) < luminance(color)) return [];
-  for (const other of ground.querySelectorAll('*')) {
+  // The ground can also be an empty box that lies behind the words and holds none of them.
+  for (const other of ground.contains(el) ? ground.querySelectorAll('*') : textElements()) {
     if (!ownText(other)) continue;
     const behind = backdrop(other);
     if (behind.owner !== ground || behind.picture) continue;
     const style = getComputedStyle(other);
     const words = parseColor(style.color);
-    if (contrast(words, deeper) < Math.min(needed(style), contrast(words, color))) return [];
+    // What waits in a closed menu may lose a little, but not too much.
+    const least = isSeen(other) ? needed(style) : 3;
+    if (contrast(words, deeper) < Math.min(least, contrast(words, color))) return [];
   }
   const repaint: Repaint[] = [{ target: ground, decls: { 'background-color': hex(deeper) } }];
   if (contrast(over(ink, deeper), deeper) < need) {
@@ -108,7 +113,7 @@ function contrastFix(el: Element, need: number): Repaint[] {
   const box = behind.owner;
   // A white label on a coloured button. A strong colour gets a little deeper; a light one,
   // such as gold, keeps its shade and gets dark words, because deep gold turns to mud.
-  if (box && nearWhite(ink) && !nearWhite(behind.color) && (looksLikeButton(box) || looksLikeButton(el))) {
+  if (box && nearWhite(ink) && !nearWhite(behind.color) && looksLikeButton(box)) {
     if (luminance(behind.color) < 0.3) {
       const deeper = pushApart(behind.color, [255, 255, 255, 1], need);
       if (deeper) return [{ target: box, decls: { 'background-color': hex(deeper) } }];
@@ -266,6 +271,12 @@ export function planFixes(issues: RawIssue[]): Change[] {
 
 const pathFor = (issue: RawIssue, el: Element): string => issue.nodes.find((n) => find(n.path) === el)?.path ?? '';
 
+/** True when the things inside lie below each other, like the lines of a menu button. */
+function isStack(el: Element): boolean {
+  const [first, second] = [...el.children].filter(isSeen).map((part) => part.getBoundingClientRect());
+  return first !== undefined && second !== undefined && !ownText(el) && second.top >= first.bottom - 1;
+}
+
 function tapFix(el: Element, height: number): Record<string, string> | null {
   if (el.matches('input[type="checkbox"], input[type="radio"]')) return { width: '24px', height: '24px' };
   const style = getComputedStyle(el);
@@ -273,17 +284,20 @@ function tapFix(el: Element, height: number): Record<string, string> | null {
   if (inSentence) return { 'padding-block': '6px' };
   if (el.matches('input, select, textarea')) return { 'min-height': `${height}px` };
   const row = getComputedStyle(el.parentElement ?? el).display;
-  const decls: Record<string, string> = {
+  const named = [el, ...el.querySelectorAll('*')].some((part) => ownText(part) && isSeen(part));
+  // Real buttons keep their content in the middle by themselves. A link has to be told, and the three lines of a menu stay below each other.
+  const decls: Record<string, string> = el.matches('button') ? { 'min-height': `${height}px` } : {
     display: /flex|grid/.test(row) || style.display !== 'block' ? 'inline-flex' : 'flex',
-    'align-items': 'center',
+    ...(isStack(el) ? { 'flex-direction': 'column', 'justify-content': 'center' } : {}),
+    ...(isStack(el) && named ? {} : { 'align-items': 'center' }),
     'min-height': `${height}px`,
   };
-  if (looksLikeButton(el)) {
-    decls['justify-content'] = 'center';
+  if (named && looksLikeButton(el)) {
+    if (decls.display) decls['justify-content'] = 'center';
     if (parseFloat(style.paddingLeft) < 16) decls['padding-inline'] = '18px';
-  } else if (boxOf(el).w < 44 && !words(el)) {
+  } else if (!named && boxOf(el).w < 44) {
     decls['min-width'] = `${height}px`;
-    decls['justify-content'] = 'center';
+    if (decls.display) decls['justify-content'] = 'center';
   }
   return decls;
 }
@@ -358,6 +372,12 @@ function nameAction(el: Element): string {
   return tidy((href ?? '').split(/[?#]/)[0]!.split('/').filter(Boolean).pop()?.replace(/\.\w+$/, '') ?? '').slice(0, 40);
 }
 
+/** A stronger shade of their own colour for words on a photo. */
+export function inkFor(path: string, color: string): Change | null {
+  const el = find(path);
+  return el && { kind: 'css', rule: 'contrast-photo', selector: selectorFor(el), decls: { color }, paths: [path] };
+}
+
 /**
  * Shades a photo just enough for the words on it. On a background photo the shade is a soft
  * pool behind the words, so the edges keep their light; `even` asks for one flat shade instead.
@@ -377,6 +397,8 @@ export function scrimFor(picturePath: string, ink: string, strength: number, wor
     };
   }
   const photo = relativeUrls(getComputedStyle(el).backgroundImage);
+  // A photo in ::before is out of reach.
+  if (photo === 'none') return null;
   const frame = el.getBoundingClientRect();
   const lines = words.map(find).filter((w): w is Element => w !== null).map((w) => w.getBoundingClientRect());
   const middle = lines.length
@@ -504,7 +526,13 @@ function lastWord(changes: Change[]): (c: Change, el: Element, prop: string) => 
       last.set(el, props);
     }
   }
-  return (c, el, prop) => last.get(el)?.get(prop) === c;
+  const place = new Map(order.map((c, i) => [c, i]));
+  return (c, el, prop) => {
+    const all = last.get(el);
+    if (all?.get(prop) !== c) return false;
+    // When padding-inline follows on padding, a part of the padding is lost on purpose.
+    return ![...all].some(([other, by]) => other.startsWith(`${prop}-`) && place.get(by)! > place.get(c)!);
+  };
 }
 
 /**
@@ -538,17 +566,17 @@ function settle(changes: Change[]): { changes: Change[]; strong: string[] } {
   return { changes: next, strong };
 }
 
-/** A few sites shout louder than !important alone. What still lost gets its strongest name. */
-function insist(changes: Change[]): { changes: Change[]; strong: string[] } {
+/** A few sites shout louder than !important alone. What still lost gets its strongest name, and then an even louder one. */
+function insist(changes: Change[], name = strongSelectorFor, among = changes): { changes: Change[]; strong: string[] } {
   const extra: Change[] = [];
   const strong: string[] = [];
-  const counts = lastWord(changes);
+  const counts = lastWord(among);
   for (const c of changes) {
     if (c.kind !== 'css') continue;
     for (const el of membersOf(c).slice(0, 40)) {
       const lost = Object.entries(c.decls).filter(([prop, value]) => counts(c, el, prop) && !took(el, prop, value));
       if (!lost.length) continue;
-      const selector = strongSelectorFor(el);
+      const selector = name(el);
       extra.push({ kind: 'css', rule: c.rule, selector, decls: Object.fromEntries(lost), paths: [pathOf(el)] });
       for (const [prop] of lost) strong.push(`${selector}|${prop}`);
     }
@@ -575,8 +603,19 @@ export function apply(changes: Change[], labels: Record<string, string> = {}): s
   const strong = [...first.strong, ...second.strong];
   setStyle(toCss(first.changes, {}, strong));
   const last = insist(first.changes);
-  const css = toCss([...first.changes, ...last.changes], labels, [...strong, ...last.strong]);
+  let all: Change[] = [...first.changes, ...last.changes];
+  strong.push(...last.strong);
+  let css = toCss(all, labels, strong);
   setStyle(css);
+  const loud = last.changes.length ? insist(last.changes, (el) => loudest(strongSelectorFor(el)), all) : last;
+  if (loud.changes.length) {
+    // The louder line takes the place of the one that wasn't heard.
+    const heard = new Set(loud.changes.flatMap((c) => (c.kind === 'css' ? Object.keys(c.decls).map((prop) => `${c.paths[0]}|${prop}`) : [])));
+    const useful = last.changes.filter((c) => c.kind === 'css' && !Object.keys(c.decls).every((prop) => heard.has(`${c.paths[0]}|${prop}`)));
+    all = [...first.changes, ...useful, ...loud.changes];
+    css = toCss(all, labels, [...strong, ...loud.strong]);
+    setStyle(css);
+  }
   for (const c of changes) {
     if (c.kind === 'css' || c.kind === 'head' || c.kind === 'bar') continue;
     const el = find(c.path);
@@ -669,6 +708,11 @@ export function sizePictures(): Change[] {
     if (image.sized || image.background || !image.natural[0] || changes.length > 60) continue;
     const el = find(image.path);
     if (!el) continue;
+    // width="100%" is a rule for the layout, and a number in its place would change the page. The shape is enough here.
+    if (/%/.test(`${el.getAttribute('width')}${el.getAttribute('height')}`)) {
+      changes.push({ kind: 'css', rule: 'jumps', selector: selectorFor(el), decls: { 'aspect-ratio': image.natural.join(' / '), height: 'auto' }, paths: [image.path] });
+      continue;
+    }
     const loose = (['height', 'width'] as const).find((side) => isAuto(el, side));
     if (loose) open[loose].push(el);
     const base = { kind: 'attr' as const, rule: 'jumps', path: image.path, selector: selectorFor(el), loose };

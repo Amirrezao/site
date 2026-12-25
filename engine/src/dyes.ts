@@ -1,8 +1,9 @@
 /** The page at night, in three other outfits, and the label people see when somebody sends the link. */
+import { dipWithPhotos } from './photos';
 import type { PageLike } from './port';
 import type { LabelNow, LabelWords, NightReading } from './probe/contract';
 import type { LabelFault, LabelSide, LabelView, NightView, OutfitName, Shot } from './types';
-import { ask, daytime, open, PHONE, shoot, sleep } from './visit';
+import { ask, daytime, open, PHONE, shoot, sleep, toBase64 } from './visit';
 
 /** How much of the page is kept as a picture. Two screens are enough to see what it is like. */
 export const NIGHT_DEPTH = 1700;
@@ -13,6 +14,8 @@ const OUTFITS: OutfitName[] = ['linen', 'denim', 'velvet'];
 export interface NightBefore {
   state: NightView['state'];
   reading: NightReading;
+  /** How bright the page is by day, next to a screen that is plain white. */
+  light: number;
   /** Only when the page looks different at night. */
   bytes: Uint8Array | null;
   /** Set for a page that looks at the light only once, while it opens, with the mark it then carries, such as html.dark. */
@@ -25,18 +28,31 @@ const ANSWER = 70;
 /** One pale line can happen. When every tenth can't be read, nobody has looked at this page in the dark. */
 const isReadable = ({ weak, words }: NightReading): boolean => weak <= words * 0.1;
 
+/** Middle grey gives off about a fifth of the light of a white screen. A page below that is a dark one. */
+const DIM = 0.2;
+
+/** How bright the first screens really are, with their photos. The words alone don't tell, because many of them can stand in one dark corner. */
+async function lightOf(page: PageLike, height: number): Promise<number> {
+  const shot = await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH), { type: 'jpeg', quality: 50, scale: 0.15 });
+  return ask(page, 'lightOf', `data:image/jpeg;base64,${toBase64(shot)}`);
+}
+
 /** Switches the phone to dark and looks what the page makes of it. */
 export async function lookAtNight(page: PageLike, height: number): Promise<NightBefore> {
   const day = await ask(page, 'nightReading');
+  const light = await lightOf(page, height);
   await daytime(page, 'dark');
   await sleep(ANSWER);
   const night = await ask(page, 'nightReading');
   const changed = day.look !== night.look;
   const bytes = changed ? await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)) : null;
+  const left = changed ? await lightOf(page, height) : light;
   await daytime(page, 'light');
   await ask(page, 'rinse');
-  const state = !changed ? (day.dark > 0.6 ? 'dark' : 'day') : night.dark > 0.5 && isReadable(night) ? 'own' : 'torn';
-  return { state, reading: night, bytes };
+  // Dark photos alone don't make a dark page. Its words have to stand on something dark as well.
+  const dark = (left < DIM && night.dusk > 0.5) || left < light * 0.6;
+  const state = changed && !isReadable(night) ? 'torn' : !dark ? 'day' : changed ? 'own' : 'dark';
+  return { state, reading: night, light, bytes };
 }
 
 /** Opens the page on a phone that is dark already. What the page has noted down about earlier visits is forgotten. */
@@ -57,10 +73,10 @@ export async function comeBackAtNight(page: PageLike, url: string, height: numbe
   try {
     if (day.state !== 'day' || (await page.evaluate('window.__askedForDark')) !== true) return day;
     await enterAtNight(page, url, height);
+    if ((await lightOf(page, height)) > day.light * 0.6) return day;
     const reading = await ask(page, 'nightReading');
-    if (reading.dark < 0.5 || reading.dark < day.reading.dark + 0.2) return day;
     const mark = reading.marks.find((m) => !day.reading.marks.includes(m) && /dark|night|noir|black|dim/i.test(m)) ?? '';
-    return { state: isReadable(reading) ? 'own' : 'torn', reading, bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), door: { mark } };
+    return { ...day, state: isReadable(reading) ? 'own' : 'torn', reading, bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), door: { mark } };
   } catch {
     return day;
   } finally {
@@ -76,7 +92,7 @@ export interface NightAfter {
 }
 
 /** Gives the page a version for the night, or repairs the one it has. */
-export async function dyeForNight(page: PageLike, before: NightBefore, height: number): Promise<NightAfter> {
+export async function dyeForNight(page: PageLike, before: NightBefore, height: number): Promise<NightAfter | null> {
   const { state } = before;
   if (state === 'dark') return asBefore(await ask(page, 'nightReading'));
   const whole = state !== 'own';
@@ -85,7 +101,9 @@ export async function dyeForNight(page: PageLike, before: NightBefore, height: n
     await daytime(page, 'dark');
     await sleep(ANSWER);
     if (!whole) await ask(page, 'mix', 'mend');
-    return await dipped(page, height);
+    const after = await dipped(page, height);
+    // Photos keep their colours. When they are nearly all there is to see, the night is as bright as the day, and nobody needs it.
+    return whole && (await lightOf(page, height)) > before.light * 0.8 ? null : after;
   } finally {
     await daytime(page, 'light');
     await ask(page, 'rinse');
@@ -111,7 +129,7 @@ export async function mendAtNight(page: PageLike, { reading, door }: NightBefore
 export const asBefore = ({ lowest, weak }: NightReading): NightAfter => ({ bytes: null, lowest, weak, css: '' });
 
 async function dipped(page: PageLike, height: number): Promise<NightAfter> {
-  const { css, lowest, weak } = await ask(page, 'dip');
+  const { css, lowest, weak } = await dipWithPhotos(page, Math.min(height, NIGHT_DEPTH));
   await sleep(60);
   return { bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), lowest, weak, css };
 }
@@ -130,7 +148,7 @@ export async function tryOutfits(page: PageLike, height: number, letters: string
   const out: Fitted[] = [];
   for (const name of OUTFITS) {
     await ask(page, 'mix', name, letters);
-    const { css, lowest, weak, trouble, letters: broke } = await ask(page, 'dip');
+    const { css, lowest, weak, trouble, letters: broke } = await dipWithPhotos(page, Math.min(height, OUTFIT_DEPTH));
     await sleep(60);
     out.push({ name, css, lowest, held: !trouble && !weak, ...(broke ? { ownLetters: true } : {}), bytes: await shoot(page, PHONE.width, Math.min(height, OUTFIT_DEPTH), { quality: 70 }) });
   }

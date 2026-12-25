@@ -2,8 +2,9 @@ import { readNoteCss } from './agent/patch';
 import type { Critic, Look, Note, Notes } from './agent/critic';
 import { asBefore, dyeForNight, labelFaults, mendAtNight, photographLabel, tryOutfits, type Fitted, type NightAfter } from './dyes';
 import { filmRepairs, type Film, type SceneWish } from './film';
-import type { FirstVisit, LighterPicture, PhotoWords, Torn } from './first';
-import { blanksOf, MODEL_DEPTH, readPhotoWords, shadePhotos, TORN_HEIGHT } from './first';
+import type { FirstVisit, LighterPicture, Torn } from './first';
+import { blanksOf, MODEL_DEPTH, TORN_HEIGHT } from './first';
+import { onlyPale, readPhotoWords, shadePhotos, type PhotoWords } from './photos';
 import type { PageLike } from './port';
 import type { AssistantView, Blank, Box, Errand, Piece, Speed, StretchResult } from './types';
 import { ask, dress, FAST_4G, fromBase64, LAPTOP, onOldPhone, open, PHONE, shoot, sleep, toBase64, Traffic } from './visit';
@@ -80,14 +81,19 @@ async function swapPictures(page: PageLike, lighter: LighterPicture[]): Promise<
 
 /** Sets widths and heights while the page is still being read, before any picture arrives. */
 const early = (changes: Change[]): string => {
-  const sizes = changes.filter((c) => c.kind === 'attr' && c.rule === 'jumps');
+  const sizes = changes.flatMap((c): { path: string; name?: string; value?: string; loose?: string; shape?: string }[] => {
+    if (c.rule !== 'jumps') return [];
+    if (c.kind === 'attr') return [{ path: c.path, name: c.name, value: c.value, loose: c.loose }];
+    return c.kind === 'css' ? c.paths.map((path) => ({ path, shape: c.decls['aspect-ratio'] })) : [];
+  });
   return `(() => {
     const todo = ${JSON.stringify(sizes)};
     const run = () => {
       for (let i = todo.length - 1; i >= 0; i--) {
         const el = document.querySelector(todo[i].path);
         if (!el) continue;
-        el.setAttribute(todo[i].name, todo[i].value);
+        if (todo[i].shape) Object.assign(el.style, { aspectRatio: todo[i].shape, height: 'auto' });
+        else el.setAttribute(todo[i].name, todo[i].value);
         if (todo[i].loose) el.style[todo[i].loose] = 'auto';
         todo.splice(i, 1);
       }
@@ -126,9 +132,17 @@ async function pullAgain(page: PageLike, { pull, tears, above }: Torn): Promise<
   return bytes;
 }
 
+/** Browser time is short: after this many milliseconds the second visit leaves out what isn't needed. */
+const PATIENCE = 45_000;
+
+/** The bar stays at the bottom of every screen. On one long picture it would lie in the middle of the page. */
+const stowBar = (page: PageLike): Promise<unknown> =>
+  page.evaluate("document.querySelector('.quick-contact')?.style.setProperty('visibility', 'hidden')");
+
 /** The second visit: load the page again with every repair in place, and measure what changed. */
 export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<SecondVisit> {
   const { first, labels } = plan;
+  const start = Date.now();
   await dress(page);
   const traffic = await Traffic.attach(page);
   await swapPictures(page, first.lighter);
@@ -147,10 +161,8 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
 
   await ask(page, 'setAsideBanners');
   await ask(page, 'wake', first.phone.height + 1200);
-  const base = await ask(page, 'health');
-
-  const worn = await wear((name, ...args) => ask(page, name, ...args), first.changes, labels, base, (rule) => plan.onStep('dropped', rule));
-  const { dropped } = worn;
+  const worn = await wear((name, ...args) => ask(page, name, ...args), first.changes, labels, await ask(page, 'health'), (rule) => plan.onStep('dropped', rule));
+  const { dropped, base } = worn;
   let { kept } = worn;
   plan.onStep('apply', String(kept.length));
 
@@ -159,13 +171,15 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
     const again = await readPhotoWords(page, first.phone.height);
     if (again.some((w) => w.value < w.need)) {
       kept = kept.filter((c) => c.rule !== 'contrast-photo');
+      // The first shade comes off before the second one is made, or the photo would wear both.
+      await ask(page, 'apply', kept, labels);
       kept.push(...(await shadePhotos(page, first.photoWords, true)));
       await ask(page, 'apply', kept, labels);
       plan.onStep('retry', 'The shade on the photo was too light.');
     }
   }
 
-  kept = await lookAgain((name, ...args) => ask(page, name, ...args), kept, labels, base);
+  kept = await lookAgain((name, ...args) => ask(page, name, ...args), kept, labels, base, (issue) => onlyPale(page, issue, first.phone.height));
 
   const tried: TriedNote[] = [];
   let retries = plan.retries;
@@ -213,8 +227,7 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
   const stretch = await ask(page, 'stretch');
   const torn = first.torn ? await pullAgain(page, first.torn) : null;
   const pattern = { phone: await ask(page, 'pieces'), desktop: [] as Piece[] };
-  // The bar stays at the bottom of every screen. On one long picture it would lie in the middle of the page.
-  await page.evaluate("document.querySelector('.quick-contact')?.style.setProperty('visibility', 'hidden')");
+  await stowBar(page);
   const total = await ask(page, 'size');
   const height = Math.min(total.height, Math.round(first.phone.height * 1.12));
   const photoWords = await readPhotoWords(page, height);
@@ -226,8 +239,11 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
   const phoneBoxes = await ask(page, 'boxes', paths);
   const film = await filmRepairs(page, kept, labels, [...plan.scenes, ...tried.map(({ note, changes }, i) => ({ id: `eye-${i}`, weight: note.weight, path: touched(changes)[0] ?? '' }))]);
 
+  // The film has put the repairs on again, and the bar with them.
+  await stowBar(page);
   let night = first.night && !first.night.door ? await dyeForNight(page, first.night, height).catch(() => null) : null;
-  const outfits = plan.letters ? await tryOutfits(page, height, plan.letters).catch(() => []) : [];
+  // The outfits are an extra. A page that has needed this long already gets its report without them.
+  const outfits = plan.letters && Date.now() - start < PATIENCE ? await tryOutfits(page, height, plan.letters).catch(() => []) : [];
 
   await ask(page, 'asLaptop');
   await page.setViewport(LAPTOP);

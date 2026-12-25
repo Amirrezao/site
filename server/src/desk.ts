@@ -443,12 +443,12 @@ export class Desk extends DurableObject<Env> {
     const run = this.env.AI!.run.bind(this.env.AI) as (model: string, input: unknown) => Promise<unknown>;
     let answer: unknown;
     try {
-      answer = await run(MODEL, input);
+      answer = await this.within(LIMITS.answerMs, run(MODEL, input));
     } catch (error) {
       // 3040 means the model was busy for a moment. Anything else will not get better by asking again.
       if (!/3040|capacity/i.test(String(error))) throw error;
       await sleep(2500);
-      answer = await run(MODEL, input);
+      answer = await this.within(LIMITS.answerMs, run(MODEL, input));
     }
     const usage = (answer as { usage?: { prompt_tokens?: number; completion_tokens?: number } } | null)?.usage;
     const neurons = ((usage?.prompt_tokens ?? 0) * NEURONS.input + (usage?.completion_tokens ?? 0) * NEURONS.output) / 1_000_000;

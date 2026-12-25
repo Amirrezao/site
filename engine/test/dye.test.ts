@@ -3,8 +3,9 @@ import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHROME, chromeArgs } from '../../scripts/local';
 import { PROBE } from '../src/generated/probe';
-import { labelCode, labelFaults } from '../src/dyes';
-import type { Dyed, LabelNow, LabelWords, NightReading } from '../src/probe/contract';
+import { dyeForNight, labelCode, labelFaults, lookAtNight } from '../src/dyes';
+import type { PageLike } from '../src/port';
+import type { Dyed, LabelNow, LabelWords, NightReading, PhotoReading } from '../src/probe/contract';
 
 const PHOTO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='200'%3E%3Crect width='390' height='200' fill='%23333'/%3E%3C/svg%3E";
 
@@ -33,6 +34,7 @@ describe.skipIf(!existsSync(CHROME))('the page in other colours', () => {
     await page.setContent(html);
     await page.evaluate(PROBE);
   };
+  const light = async (): Promise<number> => ask(`lightOf("data:image/jpeg;base64,${await page.screenshot({ type: 'jpeg', quality: 50, encoding: 'base64' })}")`);
   const colour = (selector: string, prop = 'color'): Promise<string> =>
     page.evaluate((s, p) => getComputedStyle(document.querySelector(s)!).getPropertyValue(p), selector, prop);
 
@@ -56,7 +58,7 @@ describe.skipIf(!existsSync(CHROME))('the page in other colours', () => {
     expect(lowest).toBeGreaterThanOrEqual(4.5);
     expect(css).toMatch(/^:root \{\n {2}color-scheme: light dark;\n\}\n\n@media \(prefers-color-scheme: dark\) \{/);
     const night = await ask<NightReading>('nightReading()');
-    expect(night.dark).toBeGreaterThan(0.6);
+    expect(await light()).toBeLessThan(0.2);
     expect(night.says).toBe('both');
     // The button keeps its strong colour, and words on a photo stay the way they were made for it.
     expect(await colour('.go', 'background-color')).toBe('rgb(194, 65, 12)');
@@ -65,6 +67,47 @@ describe.skipIf(!existsSync(CHROME))('the page in other colours', () => {
     await scheme('light');
     expect(await colour('body', 'background-color')).toBe('rgb(255, 255, 255)');
     expect((await ask<NightReading>('nightReading()')).look).toBe(day.look);
+  });
+
+  it('takes a bright page for what it is, even when most of its words stand in a dark corner', async () => {
+    const corner = Array.from({ length: 40 }, (_, i) => `<a href="/${i}">Ink number ${i}</a> `).join('');
+    await open(SHOP.replace('</body>', `<footer style="height:1200px"></footer><footer style="background:#111">${corner.replaceAll('<a', '<a style="color:#eee"')}</footer></body>`));
+    const night = await lookAtNight(page as unknown as PageLike, 2400);
+    expect(night.state).toBe('day');
+    expect(night.light).toBeGreaterThan(0.5);
+    expect((await dyeForNight(page as unknown as PageLike, night, 2400))!.weak).toBe(0);
+  });
+
+  it('gives words on a picture with holes in it the ink of the night, because the ground shows through', async () => {
+    const ring = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='300'%3E%3Ccircle cx='195' cy='90' r='60' fill='%23c90'/%3E%3C/svg%3E";
+    await open(SHOP.replace('</main>', `<div style="position: relative; height: 300px"><img src="${ring}" alt="A ring" style="position: absolute; inset: 0"><p class="under" style="position: relative; padding-top: 240px; color: #555">The ring, made to order</p></div></main>`));
+    const night = await lookAtNight(page as unknown as PageLike, 1200);
+    const { css, weak } = (await dyeForNight(page as unknown as PageLike, night, 1200))!;
+    expect(weak).toBe(0);
+    await page.addStyleTag({ content: css });
+    await scheme('dark');
+    const [r] = (await colour('.under')).match(/\d+/g)!.map(Number);
+    expect(r).toBeGreaterThan(200);
+    // A photo without holes is as bright as before, and so are its words.
+    expect(await colour('.photo p')).toBe('rgb(255, 255, 255)');
+  });
+
+  it('gives grey words on a photo a stronger grey, and leaves white ones to the shade', async () => {
+    await open('<body style="background: #f1f0ec">A bright wall</body>');
+    const shot = `data:image/jpeg;base64,${await page.screenshot({ type: 'jpeg', quality: 90, encoding: 'base64' })}`;
+    const at = { box: { x: 0, y: 200, w: 200, h: 40 }, need: 4.5 };
+    const items = JSON.stringify([{ ...at, fg: '#85827c' }, { ...at, fg: '#ffffff' }]);
+    const [grey, white] = await ask<PhotoReading[]>(`contrastOnPicture(${items}, "${shot}", { x: 0, y: 0 }, 1)`);
+    expect(grey!.value).toBeLessThan(4.5);
+    expect(grey!.stronger).toMatch(/^#[4-7]/);
+    expect(white).toMatchObject({ stronger: '' });
+    expect(white!.veil).toBeGreaterThan(0.4);
+  });
+
+  it('gives no night to a page that is nearly all photo', async () => {
+    await open(SHOP.replace(/height: 200px/, 'position: absolute; inset: 0; height: 1700px; background-size: cover !important'));
+    const night = await lookAtNight(page as unknown as PageLike, 1700);
+    expect(await dyeForNight(page as unknown as PageLike, { ...night, state: 'day' }, 1700)).toBeNull();
   });
 
   it('finds out that somebody stopped half way', async () => {

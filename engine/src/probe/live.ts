@@ -4,7 +4,7 @@
  */
 import { contrast, hex, parseColor } from './color';
 import type { Change, LiveProbe, LiveReading, LiveRule, RawIssue } from './contract';
-import { backdrop, boxOf, find, isPainted, isSeen, looksLikeButton, pathOf, textElements, words } from './dom';
+import { backdrop, boxOf, find, forget, isPainted, isSeen, looksLikeButton, pathOf, textElements, words } from './dom';
 import { apply, planFixes } from './fixes';
 import { images, shrink } from './pictures';
 import { barWords, planBar, waysToCall } from './reach';
@@ -108,7 +108,13 @@ async function plan(issue: RawIssue): Promise<Change[]> {
   return changes;
 }
 
-const live: LiveProbe = { read, find: look, plan, apply: (changes) => apply(changes) };
+/** Visitors change this page all the time, so every question looks at it with fresh eyes. */
+const fresh = <A extends unknown[], R>(answer: (...args: A) => R) => (...args: A): R => {
+  forget();
+  return answer(...args);
+};
+
+const live: LiveProbe = { read: fresh(read), find: fresh(look), plan: fresh(plan), apply: fresh((changes) => apply(changes)) };
 
 declare global {
   interface Window {

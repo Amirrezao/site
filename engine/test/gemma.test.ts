@@ -66,6 +66,29 @@ group('what the model answers', () => {
     expect(readAnswer(null)).toBeNull();
   });
 
+  it('still counts when it breaks off in the middle', () => {
+    const json = JSON.stringify(answer);
+    const cut = (at: string, more: number): { summary?: string; problems?: unknown[]; words?: unknown[] } => readAnswer(json.slice(0, json.indexOf(at) + more)) as never;
+    expect(cut('"description"', 25)).toMatchObject({ summary: answer.summary, problems: answer.problems, words: answer.words });
+    // The first problem is complete, the second one is not.
+    expect(cut(JSON.stringify(answer.problems[1]).slice(0, 20), 30).problems).toEqual([answer.problems[0]]);
+    expect(cut('"good"', 9)).toEqual({ summary: answer.summary });
+    // Some models only send empty lines once they have lost the thread.
+    expect(readAnswer(`${json.slice(0, json.indexOf('"words"'))}"words":[${'\n'.repeat(4000)}`)).toMatchObject({ problems: answer.problems });
+  });
+
+  it('is asked for once more, and for less, when the first one was of no use', async () => {
+    const sent: string[] = [];
+    const critic = gemma((input) => {
+      sent.push(JSON.stringify(input.response_format));
+      return sent.length === 1 ? Promise.reject(new Error('3043: Internal server error')) : Promise.resolve(answer);
+    });
+    expect((await critic.look(page)).summary).toBe(answer.summary);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toContain('"pictures"');
+    expect(sent[1]).not.toContain('"pictures"');
+  });
+
   it('is cleaned before anyone sees it', () => {
     const notes = readNotes(answer, page)!;
     expect(notes.good).toHaveLength(2);

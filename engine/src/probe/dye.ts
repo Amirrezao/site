@@ -3,11 +3,11 @@
  * another colour by the job it does: a button stays a button, and quiet words stay quiet. The night
  * is one of these dyes. The others are outfits to try on, and they bring letters and corners along.
  */
-import { worse } from '../wear';
-import { health, wordsOnPictures } from './checks';
+import { loosest, worse } from '../wear';
+import { health, photosBehind, wordsOnPictures } from './checks';
 import { chroma, contrast, fromOklch, hex, luminance, over, parseColor, pushApart, toOklch, type Oklch, type Rgba } from './color';
 import {
-  backdrop, boxOf, find, isAsleep, isPainted, isSeen, lookAtPaper, looksLikeButton, needed, ownText, pathOf, selectorsFor, strongSelectorFor, textElements, viewWidth, words, zoom,
+  backdrop, boxOf, find, forgetPlaces, isAsleep, isPainted, isSeen, isThere, layersBehind, lookAtPaper, looksLikeButton, loudest, needed, ownText, pathOf, selectorsFor, sheetOf, stopsOf, strongSelectorFor, textElements, viewWidth, WHOLE, words, zoom, type Pseudo, type Sheet,
 } from './dom';
 import type { Dyed, DyeName, Health, NightReading, NightWord, RawIssue } from './contract';
 import { holdStill } from './quiet';
@@ -145,11 +145,15 @@ function brandHue(all: Element[]): number {
   return best ? best[0] * turn(15) : turn(255);
 }
 
-function jobOf(el: Element, color: Rgba, page: Oklch): Job {
+/** The size of something painted, on the screen of the phone. */
+interface Size {
+  w: number;
+  h: number;
+}
+
+function jobOf({ w, h }: Size, button: boolean, color: Rgba, page: Oklch): Job {
   const [l, c] = toOklch(color);
-  const { w, h } = boxOf(el);
   const across = viewWidth() * zoom();
-  const button = looksLikeButton(el);
   if (button && (c > 0.05 || l < 0.6)) return 'press';
   if (c > 0.09 && w < across * 0.5 && w * h < across * screen.height * 0.03) return 'press';
   if (l < 0.45) return 'deep';
@@ -157,9 +161,26 @@ function jobOf(el: Element, color: Rgba, page: Oklch): Job {
   return Math.abs(l - page[0]) < 0.012 && c < 0.03 ? 'page' : 'panel';
 }
 
+/** A line, like the three of a menu button, or a dot. Nothing stands on it: it is drawn, and not a ground. */
+const isStroke = ({ w, h }: Size): boolean => Math.min(w, h) <= 6 || Math.max(w, h) <= 16;
+
+/** The room inside the borders and paddings of something. */
+function innerSize(style: CSSStyleDeclaration): Size {
+  const px = (prop: string): number => parseFloat(style.getPropertyValue(prop)) || 0;
+  const around = (sides: string[]): number => (style.boxSizing === 'border-box' ? sides.reduce((sum, side) => sum + px(`border-${side}-width`) + px(`padding-${side}`), 0) : 0);
+  return { w: Math.max(0, px('width') - around(['left', 'right'])) * zoom(), h: Math.max(0, px('height') - around(['top', 'bottom'])) * zoom() };
+}
+
+interface Ground {
+  was: Rgba;
+  is: Rgba;
+}
+
 interface Mixed {
   name: DyeName;
   wishes: Map<Styled, Wish>;
+  /** The same for everything that ::before and ::after paint. */
+  signs: Map<Pseudo, Map<Styled, Wish>>;
   recipe: Recipe | null;
   base: Health;
   photos: Set<Element>;
@@ -171,6 +192,8 @@ interface Mixed {
   atOnce: boolean;
   /** How the page writes down that it is dark, such as html.dark. Empty when it leaves that to the browser. */
   mark: string;
+  /** The ground of the page turns from light to dark, or back. */
+  turns: boolean;
 }
 
 let mixed: Mixed | null = null;
@@ -182,7 +205,7 @@ const wishFor = (wishes: Map<Styled, Wish>, el: Element): Wish => {
 };
 
 /** Where a colour that is handed down starts, so that one line can do for all the words inside. */
-function holderOf(el: Element, ground: (at: Element) => Element | null): Element {
+function holderOf(el: Element, ground: (at: Element) => Element | Sheet): Element {
   const { color } = getComputedStyle(el);
   const stands = ground(el);
   let top = el;
@@ -193,29 +216,90 @@ function holderOf(el: Element, ground: (at: Element) => Element | null): Element
   return top;
 }
 
-/** A black logo on nothing disappears at night. This finds the ones that are one plain dark colour. */
-function isDarkLogo(img: HTMLImageElement): boolean {
-  const { w, h } = boxOf(img);
-  if (!img.complete || !img.naturalWidth || w > 340 || h > 140) return false;
+/** A small copy of a picture. Pictures from another website can be shown, but nobody may read their pixels. */
+function pixelsOf(img: HTMLImageElement, width = 60, height = 40): Uint8ClampedArray | null {
+  if (!img.complete || !img.naturalWidth) return null;
   try {
-    const pen = new OffscreenCanvas(60, 40).getContext('2d', { willReadFrequently: true })!;
-    pen.drawImage(img, 0, 0, 60, 40);
-    const { data } = pen.getImageData(0, 0, 60, 40);
-    let [clear, dark, seen] = [0, 0, 0];
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]! < 40) clear++;
-      else {
-        seen++;
-        const c: Rgba = [data[i]!, data[i + 1]!, data[i + 2]!, 1];
-        if (luminance(c) < 0.12 && chroma(c) < 0.05) dark++;
-      }
-    }
-    return clear > 400 && dark > seen * 0.85;
+    const pen = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
+    pen.drawImage(img, 0, 0, width, height);
+    return pen.getImageData(0, 0, width, height).data;
   } catch {
-    // Pictures from another website can be shown, but nobody may read their pixels.
-    return false;
+    return null;
   }
 }
+
+/** A drawing in one plain colour on nothing, such as many a logo, disappears when its ground takes on the same colour. */
+function vanishes(img: HTMLImageElement, { was, is }: Ground): boolean {
+  const [black, white]: Rgba[] = [[0, 0, 0, 1], [255, 255, 255, 1]];
+  const lost = (ink: Rgba): boolean => contrast(ink, was) >= 2.5 && contrast(ink, is) < Math.min(3.2, contrast(ink, was) * 0.75);
+  if (!lost(black!) && !lost(white!)) return false;
+  const data = pixelsOf(img) ?? [];
+  let [clear, dark, light, seen] = [0, 0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! < 40) clear++;
+    else {
+      seen++;
+      const c: Rgba = [data[i]!, data[i + 1]!, data[i + 2]!, 1];
+      if (chroma(c) >= 0.05) continue;
+      if (luminance(c) < 0.12) dark++;
+      if (luminance(c) > 0.7) light++;
+    }
+  }
+  return clear > 400 && ((lost(black!) && dark > seen * 0.85) || (lost(white!) && light > seen * 0.85));
+}
+
+/** A photo that was cut out has no edge that could be rounded or sewn. */
+const isCutOut = (el: Element): boolean => {
+  const data = el instanceof HTMLImageElement ? pixelsOf(el, 12, 12) : null;
+  return data !== null && [0, 11, 132, 143].filter((at) => data[at * 4 + 3]! < 100).length > 1;
+};
+
+/** Small icons are often a picture in the background of an empty box. */
+async function iconOf(el: Element, style: CSSStyleDeclaration): Promise<HTMLImageElement | null> {
+  const url = /^url\("([^"]+)"\)$/.exec(style.backgroundImage)?.[1];
+  const { w, h } = boxOf(el);
+  if (!url || w > 60 || h > 60 || words(el)) return null;
+  const img = new Image();
+  img.src = url;
+  const late = new Promise<void>((done) => setTimeout(done, 300));
+  await Promise.race([img.decode().catch(() => undefined), late]);
+  return img;
+}
+
+const FLIP = 'invert(1) hue-rotate(180deg)';
+const SHAPES = 'path, rect, circle, ellipse, line, polyline, polygon, text, use';
+
+/** Drawings bring colours of their own along. Dark lines that were made for a light ground turn light, and the other way round. */
+function redraw(svg: SVGSVGElement, { was, is }: Ground, wish: (shape: Element) => Wish): void {
+  const shapes = [...svg.querySelectorAll<SVGElement>(SHAPES)].slice(0, 60).filter((shape) => !shape.closest('defs, mask, clipPath, symbol'));
+  const drawn = shapes.flatMap((shape) => {
+    const style = getComputedStyle(shape);
+    return (['fill', 'stroke'] as const)
+      .filter((prop) => /^(rgb|#|oklch|color)/.test(style[prop]) && (prop === 'fill' || parseFloat(style.strokeWidth) > 0))
+      .map((prop) => ({ shape, prop, own: true, color: parseColor(style[prop]) }))
+      .filter(({ color }) => color[3] > 0.1);
+  });
+  // Lines that take the colour of the words turn with them. To find those, the words get a colour nobody uses, for a moment.
+  const [had, rank] = [svg.style.getPropertyValue('color'), svg.style.getPropertyPriority('color')];
+  svg.style.setProperty('color', 'rgb(1, 2, 3)', 'important');
+  for (const line of drawn) line.own = getComputedStyle(line.shape)[line.prop] !== 'rgb(1, 2, 3)';
+  svg.style.removeProperty('color');
+  if (had) svg.style.setProperty('color', had, rank);
+  const gone = drawn.filter(({ own, color }) => own && contrast(over(color, was), was) >= 2 && contrast(over(color, is), is) < 2.4);
+  // A picture with light and dark in it stands on its own ground and needs no help.
+  const inside = drawn.some(({ color }) => chroma(color) < 0.05 && contrast(over(color, was), was) < 1.4 && contrast(over(color, is), is) > 6);
+  if (inside) return;
+  for (const { shape, prop, color } of gone) {
+    const fresh = pushApart(color, is, chroma(color) < 0.05 ? 9 : 4.5);
+    if (fresh) wish(shape)[prop] = hex(fresh);
+  }
+}
+
+/** Words that were made for a photo. A gradient is dyed like any other ground, and its words with it. */
+const wordsOnPhotos = (): Set<Element> => new Set(wordsOnPictures(400, 1e6).map((w) => find(w.path)!).filter((el) => {
+  const { picture, photo } = backdrop(el);
+  return photo || !picture;
+}));
 
 /** Works out a new colour for everything on the page as it is now. Nothing changes yet. */
 export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): Promise<void> {
@@ -223,10 +307,11 @@ export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): 
   rinse();
   lookAtPaper();
   const wishes = new Map<Styled, Wish>();
-  const photos = new Set<Element>(wordsOnPictures(400, 1e6).map((w) => find(w.path)!));
+  const photos = wordsOnPhotos();
   const short: Mixed['short'] = new Map();
   const inks: Mixed['inks'] = new Map();
-  mixed = { name, wishes, recipe: null, base: health(), photos, inks, short, atOnce, mark };
+  const signs: Mixed['signs'] = new Map();
+  mixed = { name, wishes, signs, recipe: null, base: health(), photos, inks, short, atOnce, mark, turns: false };
   if (name === 'mend') return;
 
   const all = [...document.body.querySelectorAll('*')].slice(0, 1600).filter((el) => !el.closest('svg') && !/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|BR|OPTION)$/.test(el.tagName) && isSeen(el));
@@ -239,68 +324,181 @@ export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): 
 
   // A page that is dark already keeps its dark grounds as the page, or everything would turn into a footer.
   const newPage = recipe.page(page);
-  const grounds = new Map<Element, { was: Rgba; is: Rgba }>();
+  mixed.turns = isDark(old) !== isDark(newPage);
+  const grounds = new Map<Element | Sheet, Ground>();
   wishFor(wishes, plain ?? document.body)['background-color'] = hex(newPage);
   grounds.set(document.documentElement, { was: old, is: newPage });
   if (plain) grounds.set(plain, { was: old, is: newPage });
 
-  const standsOn = (el: Element): Element => {
-    let at: Element | null = el;
-    while (at && !grounds.has(at)) at = at.parentElement;
-    return at ?? document.documentElement;
+  /** What `el` stands on, looking from `at` upwards. An empty box behind it counts like an element that holds it. */
+  const standsOn = (el: Element, from: Element | null = el): Element | Sheet => {
+    for (const { el: at, pseudo, sheet, part } of layersBehind(el, from)) {
+      const key = pseudo ? sheet! : at;
+      if (part >= WHOLE && grounds.has(key)) return key;
+    }
+    return document.documentElement;
   };
-  for (const el of all) {
-    const style = getComputedStyle(el);
+  const groundOf = (el: Element, at?: Element | null): Ground => grounds.get(standsOn(el, at))!;
+
+  /** A fine line keeps its distance to the ground, so that a faint one stays faint. */
+  const hairline = (was: Rgba, around: Ground): Rgba => {
+    const [l] = toOklch(around.is);
+    const [own, c, h] = toOklch(was);
+    if (c > 0.08) return tone(isDark(around.is) ? 0.7 : 0.55, Math.min(recipe.accent([0, c, h])[1], 0.14), recipe.accent([0, c, h])[0]);
+    const far = between(Math.abs(own - toOklch(around.was)[0]), 0.06, 0.62);
+    return tone(isDark(around.is) ? l + far : l - far, 0.015, recipe.tint);
+  };
+
+  /** Gives something painted its new colour, and tells what the things on it stand on from now on. */
+  const repaint = (style: CSSStyleDeclaration, size: Size, button: boolean, under: Ground, wish: () => Wish): Ground | null => {
     const color = parseColor(style.backgroundColor);
-    const gradient = /gradient/.test(style.backgroundImage) && !/url\(/.test(style.backgroundImage);
-    const under = grounds.get(standsOn(el.parentElement ?? document.documentElement))!;
     const paint = (c: Rgba): Rgba => {
       const solid = over(c, under.was);
-      const job = jobOf(el, solid, page);
+      const job = jobOf(size, button, solid, page);
       const lch = toOklch(solid);
       if (job === 'page') return newPage;
       if (job === 'panel') return recipe.panel(lch, lch[0] - page[0]);
       return job === 'press' ? recipe.press(lch, under.is) : recipe[job](lch);
     };
-    const wish = (): Wish => wishFor(wishes, el);
-    if (gradient) {
+    const clear = (c: Rgba): string => (c[3] > 0.99 ? '' : Math.round(c[3] * 255).toString(16).padStart(2, '0'));
+    if (/gradient/.test(style.backgroundImage) && !/url\(/.test(style.backgroundImage)) {
       const stops = style.backgroundImage.match(/rgba?\([^)]+\)/g) ?? [];
-      if (stops.length) {
-        const seen = stops.map(parseColor);
-        wish()['background-image'] = style.backgroundImage.replace(/rgba?\([^)]+\)/g, (stop) => {
-          const c = parseColor(stop);
-          return c[3] < 0.02 ? stop : `${hex(paint(c))}${c[3] < 0.99 ? Math.round(c[3] * 255).toString(16).padStart(2, '0') : ''}`;
-        });
-        const middle = seen[Math.floor(seen.length / 2)]!;
-        grounds.set(el, { was: over(middle, under.was), is: over([...paint(middle).slice(0, 3), middle[3]] as Rgba, under.is) });
+      if (!stops.length) return null;
+      if (/text/.test(style.backgroundClip)) {
+        // Here the gradient is the ink of the words.
+        wish()['background-image'] = style.backgroundImage.replace(/rgba?\([^)]+\)/g, (stop) => hex(inkFor(recipe, over(parseColor(stop), under.was), under.was, under.is)));
+        return null;
       }
-    } else if (color[3] > 0.04 && el !== plain) {
-      const fresh = paint(color);
-      const veil: Rgba = [fresh[0], fresh[1], fresh[2], color[3]];
-      wish()['background-color'] = color[3] > 0.99 ? hex(fresh) : `${hex(fresh)}${Math.round(color[3] * 255).toString(16).padStart(2, '0')}`;
-      grounds.set(el, { was: over(color, under.was), is: over(veil, under.is) });
+      const middle = parseColor(stops[Math.floor(stops.length / 2)]!);
+      wish()['background-image'] = style.backgroundImage.replace(/rgba?\([^)]+\)/g, (stop) => {
+        const c = parseColor(stop);
+        return c[3] < 0.02 ? stop : `${hex(paint(c))}${clear(c)}`;
+      });
+      return { was: over(middle, under.was), is: over([...paint(middle).slice(0, 3), middle[3]] as Rgba, under.is) };
     }
-    if (el instanceof HTMLImageElement && isDark(under.is) && !isDark(under.was) && isDarkLogo(el)) wish().filter = 'invert(1) hue-rotate(180deg)';
-    // Lines around and between things, one side at a time when they differ.
-    const sides = ['top', 'right', 'bottom', 'left'].filter((side) => parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0 && style.getPropertyValue(`border-${side}-style`) !== 'none' && parseColor(style.getPropertyValue(`border-${side}-color`))[3] > 0.04);
-    if (sides.length && !el.matches('img, iframe')) {
-      const around = grounds.get(standsOn(el))!;
-      const line = (side: string): string => {
-        const was = over(parseColor(style.getPropertyValue(`border-${side}-color`)), around.was);
-        const [l] = toOklch(around.is);
-        const [, c, h] = toOklch(was);
-        if (c > 0.08) return hex(tone(between(isDark(around.is) ? 0.7 : 0.55, 0, 1), Math.min(recipe.accent([0, c, h])[1], 0.14), recipe.accent([0, c, h])[0]));
-        const far = between(Math.abs(toOklch(was)[0] - toOklch(around.was)[0]), 0.06, 0.62);
-        return hex(tone(isDark(around.is) ? l + far : l - far, 0.015, recipe.tint));
-      };
-      const lines = sides.map(line);
-      if (sides.length === 4 && new Set(lines).size === 1) wish()['border-color'] = lines[0]!;
-      else sides.forEach((side, i) => (wish()[`border-${side}-color`] = lines[i]!));
+    if (color[3] <= 0.04) return null;
+    if (isStroke(size)) {
+      const line = over(color, under.was);
+      wish()['background-color'] = hex(contrast(line, under.was) < 2 ? hairline(line, under) : inkFor(recipe, line, under.was, under.is));
+      return null;
+    }
+    const fresh = paint(color);
+    wish()['background-color'] = `${hex(fresh)}${clear(color)}`;
+    return { was: over(color, under.was), is: over([fresh[0], fresh[1], fresh[2], color[3]], under.is) };
+  };
+
+  /** Lines around and between things, one side at a time when they differ. */
+  const SIDES = ['top', 'right', 'bottom', 'left'];
+  const reline = (style: CSSStyleDeclaration, around: Ground, wish: () => Wish, stays = (): boolean => false): void => {
+    const of = (side: string, what: string): string => style.getPropertyValue(`border-${side}-${what}`);
+    const sides = SIDES.filter((side) => parseFloat(of(side, 'width')) > 0 && of(side, 'style') !== 'none' && parseColor(of(side, 'color'))[3] > 0.04);
+    if (!sides.length || stays()) return;
+    const lines = sides.map((side) => hex(hairline(over(parseColor(of(side, 'color')), around.was), around)));
+    if (sides.length === 4 && new Set(lines).size === 1) wish()['border-color'] = lines[0]!;
+    else sides.forEach((side, i) => (wish()[`border-${side}-color`] = lines[i]!));
+  };
+
+  /** The new colour of something that continues a larger box, such as its corner or its edge. */
+  const alike = (color: Rgba): string => {
+    const twin = [...grounds.values()].find(({ was }) => hex(was) === hex(color));
+    const lch = toOklch(color);
+    const job = jobOf({ w: 400, h: 400 }, false, color, page);
+    return hex(twin?.is ?? (job === 'page' ? newPage : job === 'panel' ? recipe.panel(lch, lch[0] - page[0]) : job === 'press' ? recipe.press(lch, newPage) : recipe[job](lch)));
+  };
+
+  /** A box without any size is a little triangle, and its borders are its colour. */
+  const point = (style: CSSStyleDeclaration, wish: () => Wish): void => {
+    for (const side of SIDES) {
+      const color = parseColor(style.getPropertyValue(`border-${side}-color`));
+      if (parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 3 && color[3] > 0.5) wish()[`border-${side}-color`] = alike(color);
+    }
+  };
+
+  /** Waves and slopes between two sections are drawings as wide as the page, in the colour of the section below. */
+  const slope = (svg: SVGSVGElement): void => {
+    for (const shape of [...svg.querySelectorAll<SVGElement>(SHAPES)].slice(0, 12)) {
+      const { fill } = getComputedStyle(shape);
+      if (/^(rgb|oklch|color)/.test(fill) && parseColor(fill)[3] > 0.04) wishFor(wishes, shape).fill = alike(parseColor(fill));
+    }
+  };
+
+  const onPhoto = photosBehind();
+  /** Nearly solid paint over a photo. It is dyed like any other ground, and the photo stays a hint behind it. */
+  const thick = new Set<Element | Sheet>();
+  /** A veil over a photo belongs to that photo, and so do the words on it. */
+  const isVeil = (el: Element, style: CSSStyleDeclaration, opacity: number, sheet?: Sheet): boolean => {
+    const paints = [style.backgroundColor, ...(style.backgroundImage.match(/rgba?\([^)]+\)/g) ?? [])].map((css) => parseColor(css)[3]);
+    const seen = Math.max(...paints) * opacity;
+    if (seen < 0.04 || seen > 0.97 || /fixed|sticky/.test(style.position) || (el.matches('header, nav') && boxOf(el).h < 120)) return false;
+    // A photo in an empty box can also lie below the paint of the element that holds it.
+    if (!onPhoto(el, sheet ? el : undefined) && !backdrop(el).photo) return false;
+    if (seen >= 0.8) thick.add(sheet ?? el);
+    return seen < 0.8;
+  };
+
+  const PSEUDOS = ['::before', '::after'] as const;
+  const signFor = (el: Element, pseudo: Pseudo): Wish => {
+    const list = signs.get(pseudo) ?? new Map<Styled, Wish>();
+    signs.set(pseudo, list);
+    return wishFor(list, el);
+  };
+
+  // First everything that others stand on. A header can lie on a section that comes after it.
+  for (const el of all) {
+    const style = getComputedStyle(el);
+    const size = boxOf(el);
+    if (el !== plain && !isStroke(size) && !isVeil(el, style, Number(style.opacity))) {
+      const ground = repaint(style, size, looksLikeButton(el), groundOf(el, el.parentElement), () => wishFor(wishes, el));
+      if (ground) grounds.set(el, ground);
+    }
+    for (const pseudo of PSEUDOS) {
+      const sheet = sheetOf(el, pseudo);
+      const own = getComputedStyle(el, pseudo);
+      if (!sheet || /url\(/.test(own.backgroundImage) || isVeil(el, own, sheet.veil, sheet)) continue;
+      const ground = repaint(own, innerSize(own), el.matches('a[href], button, [role="button"]'), groundOf(el), () => signFor(el, pseudo));
+      if (ground) grounds.set(sheet, ground);
+    }
+  }
+
+  // Icons have a colour for words as well, even without any words in them.
+  const icons = new Set<Styled>();
+  let looked = 0;
+  for (const el of all) {
+    const style = getComputedStyle(el);
+    const size = boxOf(el);
+    const button = looksLikeButton(el);
+    const wish = (): Wish => wishFor(wishes, el);
+    const around = groundOf(el);
+    if (el !== plain && isStroke(size) && parseColor(style.backgroundColor)[3] > 0.04 && !onPhoto(el)) repaint(style, size, button, around, wish);
+    if (el instanceof HTMLImageElement && size.w <= 340 && size.h <= 140 && vanishes(el, around) && !onPhoto(el)) wish().filter = FLIP;
+    if (style.backgroundImage.startsWith('url(') && looked < 12) {
+      const icon = await iconOf(el, style);
+      if (icon) looked++;
+      if (icon && vanishes(icon, around)) wish().filter = FLIP;
+    }
+    // The line around a see-through button on a photo was made for that photo.
+    const inside = innerSize(style);
+    if (inside.w + inside.h < 3 && size.w > 5 && !el.childElementCount && !ownText(el) && !/caret/i.test(el.className.toString())) point(style, wish);
+    else if (!el.matches('img, iframe')) reline(style, around, wish, () => !grounds.has(el) && onPhoto(el));
+    for (const pseudo of PSEUDOS) {
+      const own = getComputedStyle(el, pseudo);
+      if (!isThere(own) || /url\(/.test(own.backgroundImage)) continue;
+      const sign = (): Wish => signFor(el, pseudo);
+      const tiny = innerSize(own);
+      const sheet = sheetOf(el, pseudo);
+      if (!sheet) repaint(own, tiny, false, around, sign);
+      else if (!grounds.has(sheet)) continue;
+      if (tiny.w + tiny.h < 3) point(own, sign);
+      else reline(own, around, sign);
+      if (!/^["'].*[^\s"'].*["']/.test(own.content)) continue;
+      if (own.color === style.color) {
+        if (!ownText(el)) icons.add(el as Styled);
+      } else sign().color = hex(inkFor(recipe, over(parseColor(own.color), around.was), around.was, around.is));
     }
     if (recipe.corners) {
-      const own = grounds.has(el) ? jobOf(el, over(color, under.was), page) : null;
-      const kind = looksLikeButton(el) ? 'press' : el.matches('img, video') ? 'picture' : own === 'panel' && el !== plain ? 'panel' : null;
-      const { w, h } = boxOf(el);
+      const own = grounds.has(el) ? jobOf(size, button, over(parseColor(style.backgroundColor), groundOf(el, el.parentElement).was), page) : null;
+      const kind = button ? 'press' : el.matches('img, video') ? (isCutOut(el) ? null : 'picture') : own === 'panel' && el !== plain ? 'panel' : null;
+      const { w, h } = size;
       // What reaches from one side of the screen to the other has no corners anybody could see.
       if (kind && w < viewWidth() * zoom() - 8 && (kind !== 'picture' || (w > 60 && h > 60)) && !/50%/.test(style.borderTopLeftRadius)) {
         wish()['border-radius'] = recipe.corners[kind];
@@ -314,11 +512,18 @@ export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): 
       }
     }
   }
+  for (const svg of [...document.querySelectorAll('svg')].filter((el) => !el.parentElement?.closest('svg') && isSeen(el)).slice(0, 80)) {
+    const { w, h } = boxOf(svg);
+    if (w >= viewWidth() * zoom() * 0.9 && h < 300 && !words(svg)) slope(svg);
+    if (w > 340 || h > 140 || (onPhoto(svg) && !thick.has(standsOn(svg)))) continue;
+    icons.add(svg);
+    redraw(svg, groundOf(svg), (shape) => wishFor(wishes, shape));
+  }
 
   const texts = [...textElements(1200), ...document.querySelectorAll<HTMLElement>('input:not([type="hidden"]), select, textarea')].filter((el) => isSeen(el) && !isPainted(el));
-  for (const el of texts) {
+  for (const el of [...texts, ...icons]) {
     const style = getComputedStyle(el);
-    if (photos.has(el)) {
+    if ((photos.has(el) || (icons.has(el) && onPhoto(el))) && !thick.has(standsOn(el))) {
       // Words on a photo were made for that photo.
       inks.set(el, hex(parseColor(style.color)));
       continue;
@@ -326,8 +531,10 @@ export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): 
     const ground = standsOn(el);
     const { was, is } = grounds.get(ground)!;
     const ink = over(parseColor(style.color), was);
-    const holder = holderOf(el, standsOn);
-    const fresh = hex(inkFor(recipe, ink, was, is, looksLikeButton(ground)));
+    const holder = holderOf(el, (at) => standsOn(el, at));
+    // White on a strong blue stays white when the blue stays as well.
+    const kept = contrast(was, is) < 1.04 && contrast(ink, is) >= needed(style);
+    const fresh = hex(kept ? ink : inkFor(recipe, ink, was, is, ground instanceof Element ? looksLikeButton(ground) : ground.el.matches('a[href], button')));
     wishFor(wishes, holder).color ??= fresh;
     inks.set(el, fresh);
   }
@@ -400,11 +607,15 @@ function inkFor(recipe: Recipe, ink: Rgba, was: Rgba, is: Rgba, onButton = false
 }
 
 const same = (prop: string, now: string, wanted: string): boolean => {
-  if (/color$/.test(prop)) {
+  if (/color$|^fill$|^stroke$/.test(prop)) {
     const [a, b] = [parseColor(now.split(/(?<=\))\s/)[0]!), parseColor(wanted)];
     return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 3 && Math.abs(a[3] - b[3]) < 0.02;
   }
-  if (prop === 'background-image') return now.replace(/\s/g, '').length > 6;
+  if (prop === 'background-image') {
+    const colours = (css: string): Rgba[] => (css.match(/rgba?\([^)]+\)|#[\da-f]{6,8}/gi) ?? []).map(parseColor);
+    const [a, b] = [colours(now), colours(wanted)];
+    return a.length === b.length && a.every((c, i) => c.every((value, k) => Math.abs(value - b[i]![k]!) < (k < 3 ? 2 : 0.02)));
+  }
   return now.replace(/["'\s]/g, '').toLowerCase() === wanted.replace(/["'\s]/g, '').toLowerCase();
 };
 /** Things that are written differently once the browser has read them, and rarely lose to anything. */
@@ -421,12 +632,13 @@ const LETTERING = new Set(['font-family', 'font-weight', 'letter-spacing', 'font
 const HANDED_DOWN = new Set(['color', 'font-family', 'font-weight', 'letter-spacing', 'font-stretch']);
 
 /** Turns wishes into lines, one for everything that shares a wish. */
-function linesFor(wishes: Map<Styled, Wish>, strong: boolean, known: Map<string, Element[]>, all: Map<Styled, Wish>): Line[] {
+function linesFor(wishes: Map<Styled, Wish>, strong: boolean, all: Map<Styled, Wish>, pseudo: Pseudo = ''): Line[] {
+  const styleOf = (el: Element): CSSStyleDeclaration => getComputedStyle(el, pseudo || null);
   const groups = new Map<string, Styled[]>();
   for (const [el, wish] of wishes) {
     for (const [prop, value] of Object.entries(wish)) {
       const up = el.parentElement as Styled | null;
-      if (!strong && HANDED_DOWN.has(prop) && up && all.get(up)?.[prop] === value && getComputedStyle(up).getPropertyValue(prop) === getComputedStyle(el).getPropertyValue(prop)) continue;
+      if (!strong && !pseudo && HANDED_DOWN.has(prop) && up && all.get(up)?.[prop] === value && getComputedStyle(up).getPropertyValue(prop) === getComputedStyle(el).getPropertyValue(prop)) continue;
       const key = `${prop}|${value}`;
       groups.set(key, [...(groups.get(key) ?? []), el]);
     }
@@ -436,12 +648,13 @@ function linesFor(wishes: Map<Styled, Wish>, strong: boolean, known: Map<string,
     const [prop, value] = [key.slice(0, at), key.slice(at + 1)];
     if (els.includes(document.body)) {
       const rest = els.filter((el) => el !== document.body);
-      return [{ selector: 'body', prop, value, strong }, ...(rest.length ? linesFor(new Map(rest.map((el) => [el, { [prop]: value }])), strong, known, all) : [])];
+      return [{ selector: `body${pseudo}`, prop, value, strong }, ...(rest.length ? linesFor(new Map(rest.map((el) => [el, { [prop]: value }])), strong, all, pseudo) : [])];
     }
-    const now = getComputedStyle(els[0]!).getPropertyValue(prop);
+    const now = styleOf(els[0]!).getPropertyValue(prop);
     // Somebody else may come along when the same line would change nothing for them, or the same thing.
-    const fine = (el: Element): boolean => all.get(el as Styled)?.[prop] === value || (!all.get(el as Styled)?.[prop] && !isSeen(el) && getComputedStyle(el).getPropertyValue(prop) === now);
-    return selectorsFor(els, fine, known).map(({ selector }) => ({ selector, prop, value, strong }));
+    const fine = (el: Element): boolean => all.get(el as Styled)?.[prop] === value
+      || (!all.get(el as Styled)?.[prop] && ((pseudo !== '' && !isThere(styleOf(el))) || (!isSeen(el) && styleOf(el).getPropertyValue(prop) === now)));
+    return selectorsFor(els, fine).map(({ selector }) => ({ selector: `${selector}${pseudo}`, prop, value, strong }));
   });
 }
 
@@ -468,7 +681,7 @@ function write(lines: Line[], scheme: Recipe['scheme'] | null, night: boolean, m
     ...(scheme ? ['::placeholder {\n  color: inherit;\n  opacity: 0.75;\n}'] : []),
   ].join('\n\n');
   if (!night) return css;
-  const inside = (mark.startsWith('body') ? css.replace(/^body(?=[ ,])/gm, '&') : css).replace(/^(?=.)/gm, '  ');
+  const inside = (mark.startsWith('body') ? css.replace(/^body(?=[ ,:])/gm, '&') : css).replace(/^(?=.)/gm, '  ');
   // A page with a switch of its own is only dark while its mark is there, whatever the browser says.
   if (mark) return `${mark} {\n  color-scheme: dark;\n${inside ? `\n${inside}\n` : ''}}`;
   return `:root {\n  color-scheme: light dark;\n}\n\n@media (prefers-color-scheme: dark) {\n${inside}\n}`;
@@ -485,25 +698,32 @@ function put(css: string): void {
 }
 
 /** Puts the dye on, looks where the page still has its old colours, and says it louder there. */
-export function dip(): Dyed {
-  if (!mixed) return { css: '', lowest: 0, weak: 0, trouble: 'Nothing was mixed.', letters: '' };
-  const { name, wishes, recipe, base, photos, atOnce, mark } = mixed;
+export function dip(sheer: string[] = []): Dyed {
+  if (!mixed) return { css: '', lowest: 0, weak: 0, trouble: 'Nothing was mixed.', letters: '', ink: '' };
+  const { name, wishes, signs, recipe, base, photos, inks, atOnce, mark, turns } = mixed;
+  const inkOfPage = (): string => hex(parseColor(getComputedStyle(document.body).color));
+  for (const el of sheer.map(find) as (Styled | null)[]) {
+    if (!el) continue;
+    wishFor(wishes, el).color = inkOfPage();
+    inks.set(el, inkOfPage());
+  }
   const night = name === 'night' || name === 'mend';
-  const known = new Map<string, Element[]>();
   let lines: Line[] = [];
   const show = (): string => {
     const css = write(lines, recipe?.scheme ?? null, night, mark);
+    forgetPlaces();
     put(night && atOnce ? css.replace('color-scheme: light dark', 'color-scheme: dark').replace('(prefers-color-scheme: dark)', 'all') : css);
     lookAtPaper();
     return css;
   };
   const settle = (fresh: Map<Styled, Wish>): string => {
-    lines.push(...linesFor(fresh, false, known, wishes));
+    lines.push(...linesFor(fresh, false, wishes));
+    if (fresh === wishes) for (const [pseudo, list] of signs) lines.push(...linesFor(list, false, list, pseudo));
     let css = show();
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 4; round++) {
       const lost = new Map<Styled, Wish>();
       // Links and buttons often have a colour of their own, so what their holder got never reaches them.
-      for (const [el, ink] of mixed!.inks) {
+      for (const [el, ink] of inks) {
         const { color } = getComputedStyle(el);
         if (same('color', color, ink)) continue;
         let top = el;
@@ -519,9 +739,19 @@ export function dip(): Dyed {
           lost.set(el, { ...lost.get(el), [prop]: value });
         }
       }
-      if (!lost.size) break;
-      if (round < 2) lines.push(...linesFor(lost, round > 0, known, wishes));
-      else for (const [el, wish] of lost) for (const [prop, value] of Object.entries(wish)) lines.push({ selector: strongSelectorFor(el), prop, value, strong: true });
+      let missed = 0;
+      for (const [pseudo, list] of round < 2 ? signs : []) {
+        const late = new Map([...list].map(([el, wish]) => [el, Object.fromEntries(Object.entries(wish).filter(([prop, value]) => !same(prop, getComputedStyle(el, pseudo).getPropertyValue(prop), value)))]));
+        const more = linesFor(late, true, list, pseudo);
+        missed += more.length;
+        lines.push(...more);
+      }
+      if (!lost.size && !missed) break;
+      if (round < 2) lines.push(...linesFor(lost, round > 0, wishes));
+      else {
+        const name = round < 3 ? strongSelectorFor : (el: Element): string => loudest(strongSelectorFor(el));
+        for (const [el, wish] of lost) for (const [prop, value] of Object.entries(wish)) lines.push({ selector: name(el), prop, value, strong: true });
+      }
       css = show();
     }
     return css;
@@ -548,17 +778,24 @@ export function dip(): Dyed {
   const pale = weakWords(photos);
   if (pale.length) {
     const more = new Map<Styled, Wish>();
-    for (const { el, need } of pale) {
-      const style = getComputedStyle(el);
-      const ground = backdrop(el).color;
-      const better = pushApart(parseColor(style.color), ground, need) ?? (isDark(ground) ? ([255, 255, 255, 1] as Rgba) : ([0, 0, 0, 1] as Rgba));
+    for (const { el, need, ground } of pale) {
+      const better = pushApart(parseColor(getComputedStyle(el).color), ground, need) ?? (isDark(ground) ? ([255, 255, 255, 1] as Rgba) : ([0, 0, 0, 1] as Rgba));
       more.set(el, { color: hex(better) });
       wishFor(wishes, el).color = hex(better);
-      mixed.inks.set(el, hex(better));
+      inks.set(el, hex(better));
     }
     css = settle(more);
   }
-  let trouble = worse(health(), base);
+  /** What got worse. A page that moves by itself is looked at without its dye before the dye gets the blame. */
+  const troubles = (): string => {
+    const style = document.getElementById(STYLE) as HTMLStyleElement | null;
+    if (!worse(health(), base) || !style) return '';
+    style.disabled = true;
+    const allowed = loosest(base, health());
+    style.disabled = false;
+    return worse(health(), allowed);
+  };
+  let trouble = troubles();
   let letters = '';
   if (trouble && recipe?.letters) {
     letters = trouble;
@@ -566,11 +803,11 @@ export function dip(): Dyed {
     lines = lines.filter((line) => !LETTERING.has(line.prop));
     for (const wish of wishes.values()) for (const prop of LETTERING) delete wish[prop];
     css = show();
-    trouble = worse(health(), base);
+    trouble = troubles();
   }
   const { lowest, weak } = readWords(photos);
   // A page that had nothing to mend needs no lines at all.
-  return { css: name === 'mend' && !lines.length ? '' : css, lowest, weak, trouble, letters };
+  return { css: name === 'mend' && !lines.length ? '' : css, lowest, weak, trouble, letters, ink: turns ? inkOfPage() : '' };
 }
 
 /** Takes the dye out again. */
@@ -579,38 +816,45 @@ export function rinse(): void {
   lookAtPaper();
 }
 
-function weakWords(photos: Set<Element>): { el: Styled; value: number; need: number }[] {
-  const out: { el: Styled; value: number; need: number }[] = [];
+/** The ground that is hardest for some words, or null when only the screen can tell. On a gradient it is one of its ends. */
+function hardest(el: Element, gradients: boolean): { ground: Rgba; value: number } | null {
+  const { picture, stops, color } = backdrop(el);
+  if (picture && !(gradients && stops.length)) return null;
+  const ink = parseColor(getComputedStyle(el).color);
+  return (picture ? stops : [color])
+    .map((ground) => ({ ground, value: contrast(over(ink, ground), ground) }))
+    .reduce((worst, one) => (one.value < worst.value ? one : worst));
+}
+
+function weakWords(photos: Set<Element>, gradients = true): { el: Styled; value: number; need: number; ground: Rgba }[] {
+  const out: { el: Styled; value: number; need: number; ground: Rgba }[] = [];
   for (const el of textElements(1200)) {
     if (photos.has(el) || isPainted(el) || isAsleep(el)) continue;
-    const behind = backdrop(el);
-    if (behind.picture) continue;
-    const style = getComputedStyle(el);
-    const value = contrast(over(parseColor(style.color), behind.color), behind.color);
-    const need = needed(style);
-    if (value < need) out.push({ el, value, need });
+    const found = hardest(el, gradients);
+    const need = needed(getComputedStyle(el));
+    if (found && found.value < need) out.push({ el, need, ...found });
   }
   return out;
 }
 
-function readWords(photos: Set<Element>): { lowest: number; weak: number; all: number; onDark: number } {
-  let [lowest, all, onDark] = [21, 0, 0];
+function readWords(photos: Set<Element>): { lowest: number; weak: number; all: number; dusk: number } {
+  let [lowest, all, dark] = [21, 0, 0];
   for (const el of textElements(1200)) {
     if (photos.has(el) || isPainted(el) || isAsleep(el)) continue;
-    const behind = backdrop(el);
-    if (behind.picture) continue;
+    const found = hardest(el, false);
+    if (!found) continue;
     all++;
-    if (isDark(behind.color)) onDark++;
-    lowest = Math.min(lowest, contrast(over(parseColor(getComputedStyle(el).color), behind.color), behind.color));
+    if (isDark(found.ground)) dark++;
+    lowest = Math.min(lowest, found.value);
   }
-  return { lowest: Math.round(lowest * 10) / 10, weak: weakWords(photos).length, all, onDark };
+  return { lowest: Math.round(lowest * 10) / 10, weak: weakWords(photos, false).length, all, dusk: all ? dark / all : 1 };
 }
 
 /** Words that are still too pale. Some of them only come into view with the repairs, like the end of a table that was cut off. */
 export function stillPale(): RawIssue | null {
   lookAtPaper();
   const photos = new Set<Element>(wordsOnPictures(400, 1e6).map((w) => find(w.path)!));
-  const nodes = weakWords(photos).slice(0, 30).map(({ el, value, need }) => ({
+  const nodes = weakWords(photos, false).slice(0, 30).map(({ el, value, need }) => ({
     path: pathOf(el), box: boxOf(el), text: words(el).slice(0, 90), value: Math.round(value * 100) / 100,
     data: { fg: hex(parseColor(getComputedStyle(el).color)), bg: hex(backdrop(el).color), need },
   }));
@@ -645,12 +889,23 @@ export function nightReading(): NightReading {
   holdStill();
   lookAtPaper();
   const photos = new Set<Element>(wordsOnPictures(400, 1e6).map((w) => find(w.path)!));
-  const { lowest, weak, all, onDark } = readWords(photos);
+  const { lowest, weak, all, dusk } = readWords(photos);
   const look = textElements(400).map((el) => {
     const style = getComputedStyle(el);
     return `${style.color}${hex(backdrop(el).color)}`;
   });
   const worst: NightWord[] = weakWords(photos).sort((a, b) => a.value - b.value).slice(0, 3)
     .map(({ el, value }) => ({ path: pathOf(el), box: boxOf(el), text: words(el).slice(0, 60), value: Math.round(value * 10) / 10 }));
-  return { says: says(), look: look.join(' '), lowest, weak, words: all, dark: all ? onDark / all : 0, worst, marks: marks() };
+  return { says: says(), look: look.join(' '), lowest, weak, words: all, dusk, worst, marks: marks() };
+}
+
+/** How much light a picture of the page gives off, next to a screen that is plain white. */
+export async function lightOf(shot: string): Promise<number> {
+  const bitmap = await createImageBitmap(await (await fetch(shot)).blob());
+  const pen = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+  pen.drawImage(bitmap, 0, 0);
+  const { data } = pen.getImageData(0, 0, bitmap.width, bitmap.height);
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4) sum += luminance([data[i]!, data[i + 1]!, data[i + 2]!, 1]);
+  return sum / (data.length / 4);
 }

@@ -1,5 +1,6 @@
 import { companiesOf, cookiesOf, withoutThem, type KnownCompanies } from './company';
 import { comeBackAtNight, lookAtNight, photographLabel, type NightBefore } from './dyes';
+import { readPhotoWords, shadePhotos, type PhotoWords } from './photos';
 import type { PageLike } from './port';
 import type { AssistantView, Blank, Box, ColourPair, CompanyView, Errand, Piece, Pull, Speed, StretchResult, Tear } from './types';
 import { ask, dress, LAPTOP, LAPTOP_DEPTH, onOldPhone, open, PHONE, PHONE_DEPTH, shoot, sleep, toBase64, Traffic } from './visit';
@@ -65,17 +66,6 @@ export interface Torn {
 /** The height of the picture that shows a tear. */
 export const TORN_HEIGHT = 380;
 
-export interface PhotoWords {
-  path: string;
-  box: Box;
-  text: string;
-  need: number;
-  value: number;
-  veil: number;
-  fg: string;
-  picture: string;
-}
-
 /** How far down the page the model gets to look. */
 export const MODEL_DEPTH = 1500;
 
@@ -86,48 +76,6 @@ const fileName = (url: string): string => {
     return 'picture';
   }
 };
-
-/** Contrast of the words that sit on photos, read from the pixels behind them. */
-export async function readPhotoWords(page: PageLike, depth: number): Promise<PhotoWords[]> {
-  const items = await ask(page, 'wordsOnPictures', 14, depth);
-  if (!items.length) return [];
-  const top = Math.max(0, Math.floor(Math.min(...items.map((i) => i.box.y)) - 4));
-  const bottom = Math.ceil(Math.max(...items.map((i) => i.box.y + i.box.h)) + 4);
-  await ask(page, 'hideWords', items.map((i) => i.path));
-  const shot = await shoot(page, PHONE.width, Math.min(bottom - top, depth), { type: 'jpeg', quality: 86, top, scale: 1 });
-  await ask(page, 'showWords');
-  const readings = await ask(
-    page,
-    'contrastOnPicture',
-    items.map((i) => ({ box: i.box, fg: String(i.data?.fg ?? '#000'), need: i.need })),
-    `data:image/jpeg;base64,${toBase64(shot)}`,
-    { x: 0, y: top },
-    PHONE.deviceScaleFactor,
-  );
-  return items.map((i, n) => ({
-    path: i.path,
-    box: i.box,
-    text: i.text,
-    need: i.need,
-    value: readings[n]?.value ?? 21,
-    veil: readings[n]?.veil ?? 0,
-    fg: String(i.data?.fg ?? '#000'),
-    picture: String(i.data?.picture ?? ''),
-  }));
-}
-
-/** One shade per photo, just strong enough for the hardest words on it. */
-export async function shadePhotos(page: PageLike, words: PhotoWords[], even = false): Promise<Change[]> {
-  const changes: Change[] = [];
-  const lost = words.filter((w) => w.value < w.need && w.picture);
-  for (const picture of new Set(lost.map((w) => w.picture))) {
-    const here = lost.filter((w) => w.picture === picture);
-    const strength = Math.max(...here.map((w) => w.veil));
-    const change = await ask(page, 'scrimFor', picture, here[0]!.fg, strength, here.map((w) => w.path), even);
-    if (change) changes.push(change);
-  }
-  return changes;
-}
 
 async function lightenPictures(page: PageLike, traffic: Traffic, images: ImageFact[]): Promise<LighterPicture[]> {
   const heavy = images

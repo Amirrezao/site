@@ -1,9 +1,9 @@
 import axe from 'axe-core';
 import { assistantFaults } from './assistant';
 import { businessFaults } from './business';
-import { contrast, hex, luminance, parseColor } from './color';
+import { contrast, hex, luminance, parseColor, pushApart, type Rgba } from './color';
 import {
-  backdrop, boxOf, find, fold, isAsleep, isCutAway, isPainted, isPictureButton, isSeen, looksLikeButton, needed, ownText, pageBox, pathOf, textElements, viewWidth, words, zoom,
+  backdrop, boxOf, find, fold, isAsleep, isCutAway, isPainted, isPaintedBox, isPictureButton, isSeen, looksLikeButton, needed, ownText, pageBox, pathOf, showsThrough, textElements, viewWidth, words, zoom,
 } from './dom';
 import { designFaults, edgeContrast } from './design';
 import { errands } from './errands';
@@ -161,18 +161,20 @@ export function wordsOnPictures(limit: number, lowest: number): PictureWords[] {
   for (const el of textElements()) {
     if (out.length >= limit) break;
     const box = wordsBox(el);
-    if (box.y > lowest || looksLikeButton(el) || isPainted(el)) continue;
-    const { picture, owner } = backdrop(el);
+    if (box.y > lowest || isPainted(el)) continue;
+    const style = getComputedStyle(el);
+    // A button brings its own ground along, unless it is only an outline.
+    if (looksLikeButton(el) && isPaintedBox(style)) continue;
+    const behind = backdrop(el);
     const source =
-      picture ??
+      (behind.torn ? null : behind.picture) ??
       pics.find(
         (p) =>
           !el.contains(p.el) &&
-          (!owner || owner.contains(p.el)) &&
+          showsThrough(behind, p.el) &&
           overlap(p.box, box) > box.w * box.h * 0.6,
       )?.el;
     if (!source || isCutAway(el)) continue;
-    const style = getComputedStyle(el);
     if (parseFloat(style.fontSize) < 9) continue;
     out.push({
       ...node(el, undefined, { fg: hex(parseColor(style.color)), picture: pathOf(source) }),
@@ -181,6 +183,17 @@ export function wordsOnPictures(limit: number, lowest: number): PictureWords[] {
     });
   }
   return out;
+}
+
+/** Looks up all photos once, and then tells for anything on the page whether it lies on one of them. What ::after paints lies on `el` itself. */
+export function photosBehind(): (el: Element, on?: Element | null) => boolean {
+  const pics = pictures();
+  return (el, on = el.parentElement) => {
+    const behind = backdrop(on ?? el);
+    if (behind.photo) return true;
+    const box = boxOf(el);
+    return pics.some((p) => p.el !== el && (on === el || !el.contains(p.el)) && showsThrough(behind, p.el) && overlap(p.box, box) > box.w * box.h * 0.6);
+  };
 }
 
 const VEILS = [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.72, 0.8];
@@ -199,29 +212,37 @@ export async function contrastOnPicture(
   const bitmap = await createImageBitmap(blob);
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
   const pen = canvas.getContext('2d', { willReadFrequently: true });
-  if (!pen) return items.map(() => ({ value: 21, veil: 0 }));
+  if (!pen) return items.map(() => ({ value: 21, veil: 0, stronger: '' }));
   pen.drawImage(bitmap, 0, 0);
   return items.map(({ box, fg, need }) => {
     const x = Math.max(0, Math.round((box.x - origin.x) * scale));
     const y = Math.max(0, Math.round((box.y - origin.y) * scale));
     const w = Math.min(bitmap.width - x, Math.round(box.w * scale));
     const h = Math.min(bitmap.height - y, Math.round(box.h * scale));
-    if (w < 2 || h < 2) return { value: 21, veil: 0 };
+    if (w < 2 || h < 2) return { value: 21, veil: 0, stronger: '' };
     const data = pen.getImageData(x, y, w, h).data;
     const ink = parseColor(fg);
     const shade = luminance(ink) > 0.35 ? 0 : 255;
     const stride = Math.max(4, Math.floor(data.length / 4 / 3000) * 4);
-    const reading = (veil: number): number => {
-      const values: number[] = [];
+    const reading = (veil: number, by = ink): { value: number; under: Rgba } => {
+      const all: { value: number; under: Rgba }[] = [];
       for (let i = 0; i < data.length; i += stride) {
-        const under = [0, 1, 2].map((c) => data[i + c]! * (1 - veil) + shade * veil);
-        values.push(contrast(ink, [under[0]!, under[1]!, under[2]!, 1]));
+        const [r, g, b] = [0, 1, 2].map((c) => data[i + c]! * (1 - veil) + shade * veil);
+        const under: Rgba = [r!, g!, b!, 1];
+        all.push({ value: contrast(by, under), under });
       }
-      values.sort((a, b) => a - b);
-      return values[Math.floor(values.length * 0.1)] ?? 21;
+      all.sort((a, b) => a.value - b.value);
+      return all[Math.floor(all.length * 0.1)] ?? { value: 21, under: ink };
     };
-    const value = Math.round(reading(0) * 100) / 100;
-    return { value, veil: VEILS.find((v) => reading(v) >= need + 0.3) ?? 0.8 };
+    const { value, under } = reading(0);
+    const stronger = value < need ? pushApart(ink, under, need) : null;
+    // Dark words may get darker and light ones lighter, but white words are not turned black.
+    const sameSide = stronger && luminance(ink) < luminance(under) === luminance(stronger) < luminance(ink);
+    return {
+      value: Math.round(value * 100) / 100,
+      veil: VEILS.find((v) => reading(v).value >= need + 0.3) ?? 0.8,
+      stronger: sameSide && reading(0, stronger).value >= need ? hex(stronger) : '',
+    };
   });
 }
 
@@ -271,12 +292,19 @@ function touchChecks(out: Findings): void {
 /** Icons need less contrast than words, but they still have to be seen. */
 function iconChecks(out: Findings): void {
   for (const el of document.querySelectorAll('a[href], button, [role="button"]')) {
-    if (!el.querySelector('svg') || words(el) || !isSeen(el)) continue;
+    const svg = el.querySelector('svg');
+    if (!svg || words(el) || !isSeen(el)) continue;
     const behind = backdrop(el);
     if (behind.picture) continue;
-    const ink = parseColor(getComputedStyle(el.querySelector('svg')!).color);
+    const { color } = getComputedStyle(svg);
+    // A drawing with colours of its own looks different from what the colour of its words says.
+    const follows = [svg, ...svg.querySelectorAll('*')].slice(0, 60).some((shape) => {
+      const { fill, stroke } = getComputedStyle(shape);
+      return fill === color || stroke === color;
+    });
+    const ink = parseColor(color);
     const value = contrast(ink, behind.color);
-    if (value < 3) out.add('contrast', node(el, value, { fg: hex(ink), bg: hex(behind.color), need: 3 }));
+    if (follows && value < 3) out.add('contrast', node(el, value, { fg: hex(ink), bg: hex(behind.color), need: 3 }));
   }
 }
 

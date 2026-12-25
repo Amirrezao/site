@@ -44,8 +44,8 @@
           "unit": "s",
           "target": 2.5,
           "better": "lower",
-          "before": 5.56,
-          "after": 0.75
+          "before": 5.58,
+          "after": 0.77
         },
         "mark": {
           "view": "phone",
@@ -130,8 +130,8 @@
           "unit": "s",
           "target": 2.5,
           "better": "lower",
-          "before": 6.59,
-          "after": 0.42
+          "before": 6.6,
+          "after": 0.44
         },
         "mark": {
           "view": "phone",
@@ -223,8 +223,8 @@
           "unit": "s",
           "target": 2.5,
           "better": "lower",
-          "before": 3.87,
-          "after": 0.55
+          "before": 3.88,
+          "after": 0.57
         },
         "mark": {
           "view": "phone",

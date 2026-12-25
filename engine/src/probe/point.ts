@@ -1,7 +1,7 @@
 /** What a ruler says about one single element. The pocket tape asks this for whatever somebody points at. */
 import { contrast, parseColor } from './color';
 import type { Unit } from '../types';
-import { backdrop, looksLikeButton, needed, ownText, short, words } from './dom';
+import { backdrop, forget, looksLikeButton, needed, ownText, short, words } from './dom';
 
 export interface PointFact {
   label: string;
@@ -66,6 +66,7 @@ const nameOf = (el: Element): string =>
   (el.querySelector('img[alt]')?.getAttribute('alt') ?? '').trim() || (el.getAttribute('title') ?? '').trim();
 
 export function measureAt(under: Element): Point {
+  forget();
   const el = meant(under);
   const r = el.getBoundingClientRect();
   if (el.matches('img, video, canvas, picture')) {

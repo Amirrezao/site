@@ -31,6 +31,8 @@ export interface PhotoReading {
   value: number;
   /** How much shade the photo needs before these words can be read, from 0 to 0.8. */
   veil: number;
+  /** A stronger shade of their own colour that can be read here. Empty when there is none, as for white words on a bright photo. */
+  stronger: string;
 }
 
 export interface ImageFact {
@@ -164,6 +166,8 @@ export interface Dyed {
   trouble: string;
   /** What the new letters broke, so that the page kept its own. Empty when they fitted. */
   letters: string;
+  /** The colour of plain words, when the page has turned from light to dark or back. Empty when it hasn't. */
+  ink: string;
 }
 
 export interface NightWord {
@@ -181,8 +185,8 @@ export interface NightReading {
   lowest: number;
   weak: number;
   words: number;
-  /** The share of the words that stand on something dark. */
-  dark: number;
+  /** The part of these words that stands on something dark, from 0 to 1. */
+  dusk: number;
   worst: NightWord[];
   /** What is written on html and body, such as html.dark. */
   marks: string[];
@@ -237,7 +241,8 @@ export interface Probe {
     origin: { x: number; y: number },
     scale: number,
   ): Later<PhotoReading[]>;
-  dip(): Later<Dyed>;
+  /** `sheer` names words on pictures that need the ink of the page. */
+  dip(sheer?: string[]): Later<Dyed>;
   dropLabel(): Later<void>;
   errands(): Later<Errand[]>;
   glance(): Later<Glance>;
@@ -251,6 +256,7 @@ export interface Probe {
   /** `atOnce` shows the night in broad daylight, for a look at it. `mark` is how the page itself writes down that it is dark. */
   mix(name: DyeName, letters?: string, atOnce?: boolean, mark?: string): Later<void>;
   nightReading(): Later<NightReading>;
+  lightOf(shot: string): Later<number>;
   outline(max: number): Later<Outline>;
   pieces(): Later<Piece[]>;
   planFixes(issues: RawIssue[]): Later<Change[]>;
@@ -260,6 +266,7 @@ export interface Probe {
   readAgain(rule: string, paths: string[]): Later<Reading[]>;
   rinse(): Later<void>;
   runChecks(view: View): Later<RawIssue[]>;
+  inkFor(path: string, color: string): Later<Change | null>;
   scrimFor(picturePath: string, ink: string, strength: number, words: string[], even?: boolean): Later<Change | null>;
   setAsideBanners(): Later<number>;
   sewLabel(text?: string): Later<LabelWords>;

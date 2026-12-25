@@ -5,12 +5,12 @@
 import { askServer, assistantView } from './assistant';
 import { contrastOnPicture, health, readAgain, runChecks, wordsOnPictures } from './checks';
 import type { Probe } from './contract';
-import { boxOf, find, frame, zoom } from './dom';
-import { dip, mix, nightReading, rinse, stillPale } from './dye';
+import { boxOf, find, forget, frame, zoom } from './dom';
+import { dip, lightOf, mix, nightReading, rinse, stillPale } from './dye';
 import { errands } from './errands';
 import { glance, stillSays } from './glance';
 import { colourPairs } from './eyes';
-import { apply, planFixes, scrimFor, sizePictures } from './fixes';
+import { apply, inkFor, planFixes, scrimFor, sizePictures } from './fixes';
 import { dropLabel, labelNow, labelWords, sewLabel, showLabelPicture } from './label';
 import { markWords, pullThrough } from './live-marks';
 import { hideMarks, showMarks } from './marks';
@@ -44,6 +44,7 @@ const probe: Probe = {
   markWords,
   mix,
   nightReading,
+  lightOf,
   outline,
   pieces,
   planFixes,
@@ -53,6 +54,7 @@ const probe: Probe = {
   readAgain,
   rinse,
   runChecks,
+  inkFor,
   scrimFor,
   setAsideBanners,
   sewLabel,
@@ -80,4 +82,8 @@ declare global {
   }
 }
 
-window.__site = probe;
+// The page may have moved on since the last question, so what lies behind its words is looked up again.
+window.__site = Object.fromEntries(Object.entries(probe).map(([name, answer]) => [name, (...args: never[]) => {
+  forget();
+  return (answer as (...args: never[]) => unknown)(...args);
+}])) as unknown as Probe;

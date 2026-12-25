@@ -115,17 +115,6 @@ export function hiddenLinks(): Spotted[] {
   return out;
 }
 
-/** What is behind the words when the photo never arrives. */
-function without(el: Element): Rgba {
-  const layers: Rgba[] = [];
-  for (let at: Element | null = el; at; at = at.parentElement) {
-    const c = parseColor(getComputedStyle(at).backgroundColor);
-    if (c[3] > 0) layers.push(c);
-    if (c[3] > 0.99) break;
-  }
-  return layers.reverse().reduce<Rgba>((below, layer) => over(layer, below), [255, 255, 255, 1]);
-}
-
 /** Words that vanish together with the background photo they were written on. */
 export function photoGone(items: { path: string; data?: Record<string, string | number> }[]): Spotted[] {
   const out: Spotted[] = [];
@@ -134,7 +123,7 @@ export function photoGone(items: { path: string; data?: Record<string, string | 
     const photo = find(String(item.data?.picture ?? ''));
     if (!el || !photo || photo.matches('img, video, canvas') || !/url\(/.test(getComputedStyle(photo).backgroundImage)) continue;
     const ink = parseColor(String(item.data?.fg ?? '#000'));
-    const value = Math.round(contrast(ink, without(el)) * 100) / 100;
+    const value = Math.round(contrast(ink, backdrop(el, true).color) * 100) / 100;
     if (value < 3) out.push({ rule: 'photo-gone', el, value, data: { photo: String(item.data!.picture), fg: hex(ink) } });
   }
   return out;

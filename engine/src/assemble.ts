@@ -315,8 +315,18 @@ export function scoreOf(findings: Finding[]): Score {
   return { before: total(measured, () => 1, 120), after: total(measured, left, 120), areas };
 }
 
+/** A headline only tells what a place is about when it shares a word with the title or the description of the page. */
+function headlineTells({ outline }: FirstVisit): boolean {
+  const headline = outline.items.find(({ tag }) => tag === 'h1');
+  const wordsOf = (text: string): string[] => text.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
+  const about = new Set(wordsOf(`${outline.title} ${outline.description}`));
+  const own = wordsOf(headline?.text ?? '');
+  return own.length > 2 && own.some((word) => about.has(word));
+}
+
 function goodThings(groups: Group[], first: FirstVisit, notes: Notes | null): string[] {
   const found = new Set(groups.map((g) => g.rule));
+  if (!headlineTells(first)) found.add('headline-empty');
   const list = [...(notes?.good ?? [])];
   if (first.speed.main <= 2.5) list.push(`The first screen appears in ${first.speed.main.toFixed(1)} seconds.`);
   // One line for each subject, so nobody reads twice that the headline is good.
@@ -333,7 +343,8 @@ function goodThings(groups: Group[], first: FirstVisit, notes: Notes | null): st
 function fallbackSummary(findings: Finding[]): string {
   const [one, two] = findings;
   if (!one) return 'This page is in good shape. Nothing here gets in the way of a visitor.';
-  const lower = (t: string): string => t[0]!.toLowerCase() + t.slice(1);
+  const lower = (t: string): string => (t.startsWith('Google') ? t : t[0]!.toLowerCase() + t.slice(1));
+  if (one.weight === 1) return `This page is in good shape, and what is left is small: ${lower(one.title)}${two ? `, and ${lower(two.title)}` : ''}.`;
   return two
     ? `Two things cost this page the most: ${lower(one.title)}, and ${lower(two.title)}.`
     : `One thing stands out: ${lower(one.title)}.`;
