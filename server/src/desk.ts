@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import puppeteer from '@cloudflare/puppeteer';
 import {
-  gemma, linkKey, lookBack, readLink, review, ReviewError,
+  EDITION, gemma, linkKey, lookBack, readLink, review, ReviewError,
   type BrowserLike, type EarlierView, type FailReason, type LiveEvent, type Report, type VisitorsView,
 } from '@site/engine';
 import { ARCHIVE_FILES, findCopy } from './archive';
@@ -103,7 +103,7 @@ export class Desk extends DurableObject<Env> {
     if (open) return { ok: true, id: open.id, state: open.state, ahead: this.ahead(open) };
 
     const known = sql
-      .exec<Row>("SELECT * FROM reviews WHERE key = ? AND state = 'done' ORDER BY finished DESC LIMIT 1", key)
+      .exec<Row>("SELECT * FROM reviews WHERE key = ? AND state = 'done' AND json_extract(report, '$.version') = ? ORDER BY finished DESC LIMIT 1", key, EDITION)
       .toArray()[0];
     if (known?.finished) {
       const age = now - known.finished;

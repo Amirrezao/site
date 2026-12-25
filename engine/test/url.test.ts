@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ReviewError } from '../src/port';
-import { linkKey, readLink } from '../src/url';
+import { linkKey, placeOf, readLink } from '../src/url';
 import { otherAddress } from '../src/visit';
 
 const reasonFor = (link: string): string => {
@@ -40,6 +40,21 @@ describe('reading a link', () => {
     expect(key('yourshop.com/?utm_source=x&fbclid=y')).toBe(key('yourshop.com'));
     expect(key('yourshop.com/?b=2&a=1')).toBe(key('yourshop.com/?a=1&b=2'));
     expect(key('yourshop.com/menu')).not.toBe(key('yourshop.com'));
+  });
+});
+
+describe('the name of a page', () => {
+  it('is the website, and the folder when the page lives in one', () => {
+    expect(placeOf('https://www.yourshop.com/')).toBe('yourshop.com');
+    expect(placeOf('https://yourshop.com/index.html?ref=mail#top')).toBe('yourshop.com');
+    expect(placeOf('https://somebody.github.io/tide-tea/')).toBe('somebody.github.io/tide-tea');
+    expect(placeOf('https://yourshop.com/caf%C3%A9')).toBe('yourshop.com/café');
+    expect(placeOf('https://yourshop.com/50%')).toBe('yourshop.com/50%');
+  });
+
+  it('stays short enough to stand above a report', () => {
+    expect(placeOf('https://yourshop.com/clothes/shoes/for-the-winter/warm-boots')).toBe('yourshop.com/…/warm-boots');
+    expect(placeOf('https://yourshop.com/warm-boots-with-a-very-long-name-that-goes-on')).toBe('yourshop.com');
   });
 });
 

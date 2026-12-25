@@ -1,5 +1,5 @@
 export * from './types';
-export { review, type ReviewOptions } from './review';
+export { EDITION, review, type ReviewOptions } from './review';
 export type { KnownCompanies } from './company';
 export { lookBack, type LookBack } from './back';
 export { compareReports, wordsToFind } from './again';
@@ -7,4 +7,4 @@ export { ReviewError, type BrowserLike, type Host, type PageLike } from './port'
 export type { Critic, Look, Note, Notes, Verdict } from './agent/critic';
 export { doubt, isOnPage, prove, type TurnedDown } from './agent/proof';
 export { gemma, type Runner } from './agent/gemma';
-export { linkKey, readLink } from './url';
+export { linkKey, placeOf, readLink } from './url';

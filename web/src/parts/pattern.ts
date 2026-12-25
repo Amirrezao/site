@@ -140,7 +140,7 @@ export function patternRoom(report: Report, name: string): void {
   const holder = h('div', { class: 'pattern-sheet', tabindex: 0 });
   const draw = (): void => holder.replaceChildren(patternSheet(report, view, name));
   const keep = h('button', { type: 'button', class: 'button' }, 'Save as SVG');
-  keep.addEventListener('click', () => saveFile(`pattern-${report.host}-${view}.svg`, new Blob([new XMLSerializer().serializeToString(holder.firstElementChild!)], { type: 'image/svg+xml' })));
+  keep.addEventListener('click', () => saveFile(`pattern-${report.host.replace(/[^\w.-]+/g, '-')}-${view}.svg`, new Blob([new XMLSerializer().serializeToString(holder.firstElementChild!)], { type: 'image/svg+xml' })));
   const print = h('button', { type: 'button', class: 'button quiet' }, 'Print it');
   print.addEventListener('click', () => {
     document.documentElement.classList.add('prints-pattern');

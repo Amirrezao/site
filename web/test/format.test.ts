@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Measure } from '@site/engine/types';
-import { bytes, count, goal, show } from '../src/parts/format';
+import { bytes, count, goal, show, yearsAgo } from '../src/parts/format';
 
 const measure = (more: Partial<Measure>): Measure => ({ label: '', unit: 'px', before: 0, target: 44, better: 'higher', ...more });
 
@@ -16,6 +16,11 @@ describe('numbers', () => {
     expect(show(2.4, 'screens')).toBe('2.4 screens');
     expect(count(1, 'thing')).toBe('1 thing');
     expect(count(3, 'thing')).toBe('3 things');
+  });
+
+  it('only name a year that somebody knows', () => {
+    expect(yearsAgo({ date: '2014-06-12' })).toBe('In 2014');
+    expect(yearsAgo(undefined)).toBe('Years ago');
   });
 
   it('come with a goal', () => {

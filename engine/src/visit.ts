@@ -108,12 +108,23 @@ const CHIP = `(() => {
   };
 })()`;
 
+/** Notes when a script of the page asks for light or dark. Such a page may only look once, while it opens. */
+const LAMP = `(() => {
+  const ask = window.matchMedia;
+  window.__askedForDark = false;
+  window.matchMedia = function (query) {
+    if (/prefers-color-scheme/.test(query)) window.__askedForDark = true;
+    return ask.call(this, query);
+  };
+})()`;
+
 export async function dress(page: PageLike): Promise<void> {
   await page.setBypassCSP(true);
   await page.setUserAgent(AGENT);
   await page.setViewport(PHONE);
   await daytime(page, 'light');
   await page.evaluateOnNewDocument(CHIP);
+  await page.evaluateOnNewDocument(LAMP);
 }
 
 function refuse(status: number): void {
@@ -132,8 +143,8 @@ export function otherAddress(url: string, trouble: string): string | null {
 }
 
 /** Opens the page the way a visitor on a phone would, and waits until it has settled. */
-export async function open(page: PageLike, url: string, patience: number): Promise<void> {
-  await page.emulateNetworkConditions(FAST_4G);
+export async function open(page: PageLike, url: string, patience: number, line: typeof FAST_4G | null = FAST_4G): Promise<void> {
+  await page.emulateNetworkConditions(line);
   try {
     const answer = await page.goto(url, { waitUntil: 'load', timeout: patience });
     if (answer) {
@@ -152,7 +163,7 @@ export async function open(page: PageLike, url: string, patience: number): Promi
       throw new ReviewError('bad-certificate', message);
     } else if (/ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|ERR_ADDRESS|ERR_SSL|ERR_EMPTY_RESPONSE/i.test(message)) {
       const other = otherAddress(url, message);
-      if (other) return open(page, other, patience);
+      if (other) return open(page, other, patience, line);
       throw new ReviewError('not-found', message);
     } else if (/ERR_ABORTED/i.test(message)) {
       throw new ReviewError('not-a-page', message);

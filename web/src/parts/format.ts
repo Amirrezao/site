@@ -11,6 +11,9 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 /** A number at the start of a sentence. */
 export const numberWord = (n: number): string => WORDS[n] ?? String(n);
 
+/** What the page of another year is called on the bar. Until somebody has asked the archive, nobody knows the year. */
+export const yearsAgo = (earlier: { date: string } | undefined): string => (earlier ? `In ${earlier.date.slice(0, 4)}` : 'Years ago');
+
 /** 1 thing, 3 things. */
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 

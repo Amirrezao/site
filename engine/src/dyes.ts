@@ -2,7 +2,7 @@
 import type { PageLike } from './port';
 import type { LabelNow, LabelWords, NightReading } from './probe/contract';
 import type { LabelFault, LabelSide, LabelView, NightView, OutfitName, Shot } from './types';
-import { ask, daytime, PHONE, shoot, sleep } from './visit';
+import { ask, daytime, open, PHONE, shoot, sleep } from './visit';
 
 /** How much of the page is kept as a picture. Two screens are enough to see what it is like. */
 export const NIGHT_DEPTH = 1700;
@@ -15,21 +15,57 @@ export interface NightBefore {
   reading: NightReading;
   /** Only when the page looks different at night. */
   bytes: Uint8Array | null;
+  /** Set for a page that looks at the light only once, while it opens, with the mark it then carries, such as html.dark. */
+  door?: { mark: string };
 }
+
+/** How long a script may take to answer when the light changes. */
+const ANSWER = 70;
+
+/** One pale line can happen. When every tenth can't be read, nobody has looked at this page in the dark. */
+const isReadable = ({ weak, words }: NightReading): boolean => weak <= words * 0.1;
 
 /** Switches the phone to dark and looks what the page makes of it. */
 export async function lookAtNight(page: PageLike, height: number): Promise<NightBefore> {
   const day = await ask(page, 'nightReading');
   await daytime(page, 'dark');
+  await sleep(ANSWER);
   const night = await ask(page, 'nightReading');
   const changed = day.look !== night.look;
   const bytes = changed ? await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)) : null;
   await daytime(page, 'light');
   await ask(page, 'rinse');
-  // One pale line can happen. When every tenth can't be read, nobody has looked at this page in the dark.
-  const readable = night.weak <= night.words * 0.1;
-  const state = !changed ? (day.dark > 0.6 ? 'dark' : 'day') : night.dark > 0.5 && readable ? 'own' : 'torn';
+  const state = !changed ? (day.dark > 0.6 ? 'dark' : 'day') : night.dark > 0.5 && isReadable(night) ? 'own' : 'torn';
   return { state, reading: night, bytes };
+}
+
+/** Opens the page on a phone that is dark already. What the page has noted down about earlier visits is forgotten. */
+async function enterAtNight(page: PageLike, url: string, height: number): Promise<void> {
+  await page.evaluate('(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* It keeps no notes. */ } })()');
+  await page.setViewport(PHONE);
+  await daytime(page, 'dark');
+  await open(page, url, 9000, null);
+  await ask(page, 'setAsideBanners');
+  await ask(page, 'wake', Math.min(height, NIGHT_DEPTH));
+}
+
+/**
+ * Many pages ask for light or dark once, while they open, and write the answer down. They stay bright when the
+ * phone is switched later. So before anybody says that a page has no night, this comes back after dark.
+ */
+export async function comeBackAtNight(page: PageLike, url: string, height: number, day: NightBefore): Promise<NightBefore> {
+  try {
+    if (day.state !== 'day' || (await page.evaluate('window.__askedForDark')) !== true) return day;
+    await enterAtNight(page, url, height);
+    const reading = await ask(page, 'nightReading');
+    if (reading.dark < 0.5 || reading.dark < day.reading.dark + 0.2) return day;
+    const mark = reading.marks.find((m) => !day.reading.marks.includes(m) && /dark|night|noir|black|dim/i.test(m)) ?? '';
+    return { state: isReadable(reading) ? 'own' : 'torn', reading, bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), door: { mark } };
+  } catch {
+    return day;
+  } finally {
+    await daytime(page, 'light').catch(() => undefined);
+  }
 }
 
 export interface NightAfter {
@@ -42,22 +78,42 @@ export interface NightAfter {
 /** Gives the page a version for the night, or repairs the one it has. */
 export async function dyeForNight(page: PageLike, before: NightBefore, height: number): Promise<NightAfter> {
   const { state } = before;
-  if (state === 'dark') {
-    const { lowest, weak } = await ask(page, 'nightReading');
-    return { bytes: null, lowest, weak, css: '' };
-  }
+  if (state === 'dark') return asBefore(await ask(page, 'nightReading'));
   const whole = state !== 'own';
   try {
     if (whole) await ask(page, 'mix', 'night');
     await daytime(page, 'dark');
+    await sleep(ANSWER);
     if (!whole) await ask(page, 'mix', 'mend');
-    const { css, lowest, weak } = await ask(page, 'dip');
-    await sleep(60);
-    return { bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), lowest, weak, css: /\{[^}]*:[^}]*\}/.test(css) ? css : '' };
+    return await dipped(page, height);
   } finally {
     await daytime(page, 'light');
     await ask(page, 'rinse');
   }
+}
+
+/** The same for a page that only looks at the light while it opens: once more after dark, with the repairs on. */
+export async function mendAtNight(page: PageLike, { reading, door }: NightBefore, url: string, height: number, putOn: () => Promise<unknown>): Promise<NightAfter> {
+  try {
+    await enterAtNight(page, url, height);
+    await putOn();
+    await sleep(ANSWER);
+    await ask(page, 'mix', 'mend', '', false, door?.mark ?? '');
+    return await dipped(page, height);
+  } catch {
+    return asBefore(reading);
+  } finally {
+    await daytime(page, 'light').catch(() => undefined);
+  }
+}
+
+/** A night that nobody has touched. */
+export const asBefore = ({ lowest, weak }: NightReading): NightAfter => ({ bytes: null, lowest, weak, css: '' });
+
+async function dipped(page: PageLike, height: number): Promise<NightAfter> {
+  const { css, lowest, weak } = await ask(page, 'dip');
+  await sleep(60);
+  return { bytes: await shoot(page, PHONE.width, Math.min(height, NIGHT_DEPTH)), lowest, weak, css };
 }
 
 export interface Fitted {

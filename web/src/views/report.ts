@@ -1,5 +1,6 @@
 import { order } from '@site/engine/order';
 import type { Area, Finding, Mark, Report, View } from '@site/engine/types';
+import { placeOf } from '@site/engine/url';
 import samples from '../generated/samples.json';
 import { asset, calm, site } from '../config';
 import { againPart } from '../parts/again';
@@ -11,7 +12,7 @@ import { earlierPart } from '../parts/earlier';
 import { envelope, folderFor, weekly } from '../parts/envelope';
 import { errandsPart } from '../parts/errands';
 import { eyesControl } from '../parts/eyes';
-import { bytes, count, day, goal, pair, show } from '../parts/format';
+import { bytes, count, day, goal, pair, show, yearsAgo } from '../parts/format';
 import { hireLink } from '../parts/hire';
 import { askForReview } from '../parts/live';
 import { labelPart } from '../parts/label';
@@ -376,7 +377,7 @@ const PARTS: Record<string, string> = {
 };
 
 const nameOf = (report: Report): string =>
-  samples.find((s) => report.sample && (s.id === report.id || s.id === report.fitting?.then.id))?.name ?? report.host;
+  samples.find((s) => report.sample && (s.id === report.id || s.id === report.fitting?.then.id))?.name ?? (report.sample ? report.host : placeOf(report.url));
 
 export function reportView(report: Report): HTMLElement {
   const others = samples.filter((s) => s.id !== report.id);
@@ -410,12 +411,13 @@ export function reportView(report: Report): HTMLElement {
     earlierPart(report),
   ];
   const take = takeaway(report, name);
-  const bar = reportBar([...sections, take], { ...PARTS, earlier: `In ${report.earlier?.date.slice(0, 4)}` }, [two, hire]);
+  const bar = reportBar([...sections, take], { ...PARTS, earlier: yearsAgo(report.earlier) }, [two, hire]);
   return h('article', { class: 'report' },
     h('header', { class: 'report-head' },
       h('div', { class: 'wrap' },
         h('p', { class: 'report-meta' }, h('a', { href: '#top' }, 'Back to the start')),
-        h('h1', { tabindex: -1, style: `--letters:${name.length}` }, name),
+        // A long address may go to the next line where a folder begins.
+        h('h1', { tabindex: -1, style: `--letters:${name.length}` }, ...name.split(/(?=\/)/).flatMap((part, i) => (i ? [h('wbr', {}), part] : [part]))),
         h('p', { class: 'report-summary' }, report.summary),
         scoreTape(report.score.before, report.score.after),
         areas(report),
@@ -440,4 +442,4 @@ export function reportView(report: Report): HTMLElement {
 /** What the end of the page offers while this report is open. */
 export const hireFor = (report: Report): HTMLElement[] => hireLink(report, nameOf(report));
 
-export const titleFor = (report: Report): string => `${report.sample ? 'Sample report' : report.host} – ${site.name}`;
+export const titleFor = (report: Report): string => `${report.sample ? 'Sample report' : nameOf(report)} – ${site.name}`;

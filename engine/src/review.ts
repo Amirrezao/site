@@ -8,6 +8,7 @@ import { firstVisit, TORN_HEIGHT, type FirstVisit } from './first';
 import type { BrowserLike, Host, PageLike } from './port';
 import { RULES } from './rules';
 import { secondVisit, type SecondVisit } from './second';
+import { placeOf } from './url';
 import type { BarView, Errand, FilmView, LiveEvent, NightView, Outfit, Report, Shot, Step, StepKind, StretchView, View } from './types';
 import { LAPTOP, OLD_PHONE, PHONE } from './visit';
 import type { Change } from './probe/contract';
@@ -122,8 +123,10 @@ async function nightView(first: FirstVisit, second: SecondVisit, host: Host, day
   if (!first.night || !second.night) return null;
   const { state, reading, bytes } = first.night;
   const [word] = reading.worst;
+  // Nobody shows the pictures of a night in which everything can be read.
+  const fine = state === 'own' && !reading.weak;
   const kept = async (name: string, file: Uint8Array | null, height: number, else_: Shot): Promise<Shot> =>
-    file ? { src: await host.save(name, 'image/webp', file), width: PHONE.width, height: Math.min(height, NIGHT_DEPTH) } : else_;
+    file && !fine ? { src: await host.save(name, 'image/webp', file), width: PHONE.width, height: Math.min(height, NIGHT_DEPTH) } : else_;
   return {
     state,
     says: reading.says,
@@ -142,6 +145,9 @@ function formCode(second: SecondVisit): string {
   for (const c of own) if (c.kind === 'attr') lines.set(c.selector, [...(lines.get(c.selector) ?? []), `${c.name}="${c.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`]);
   return [...lines].map(([selector, attributes], i) => `<!-- ${selector} -->\n${i ? '<input' : '<form'} ${attributes.join('\n      ')}>`).join('\n\n');
 }
+
+/** Goes up when the checks change. Then nobody gets an older report as the answer to a new question. */
+export const EDITION = 2;
 
 /** Reviews one page from start to finish. */
 export async function review(url: string, host: Host, options: ReviewOptions): Promise<Report> {
@@ -162,7 +168,7 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
   };
 
   const site = new URL(url).hostname.replace(/^www\./, '');
-  step('open', `Opening ${site} on a phone, over a 4G connection.`);
+  step('open', `Opening ${placeOf(url)} on a phone, over a 4G connection.`);
   let phoneBefore: Shot | null = null;
   const first = await withPage(host, (page) =>
     firstVisit(page, url, async (what, seen) => {
@@ -184,8 +190,16 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
   const [long, large] = [tears(first.stretch.words), tears(first.stretch.size)];
   if (long) step('measure', `Pulled at the words. The page tore when they were ${long}% longer.`);
   else if (large) step('measure', `Made the letters larger. The page tore at ${large}%.`);
-  if (first.night?.state === 'torn') step('measure', 'Switched the phone to dark. Parts of the page can no longer be read.');
-  else if (first.night?.state === 'day') step('measure', 'Switched the phone to dark. The page stays as bright as before.');
+  if (first.night) {
+    const { state, reading } = first.night;
+    const told = {
+      day: 'The page stays as bright as before.',
+      torn: 'Parts of the page can no longer be read.',
+      own: reading.weak ? 'The page turns dark as well, but some of its words are too pale.' : 'The page turns dark as well, and every word can be read.',
+      dark: '',
+    }[state];
+    if (told) step('measure', `Switched the phone to dark. ${told}`);
+  }
   const guests = first.company.list;
   if (guests.length) step('measure', `Counted who comes along: ${guests.length === 1 ? 'one other company' : `${guests.length} other companies`}, ${megabytes(guests.reduce((sum, g) => sum + g.bytes, 0))}.`);
 
@@ -339,17 +353,19 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
     ...(first.old !== null && second.old !== null ? { old: { times: OLD_PHONE, before: first.old, after: second.old } } : {}),
   };
   // Two things that nobody praises, because nobody notices them.
+  const fineNight = night?.state === 'own' && !night.before.weak;
   const quiet = [
     ...(night?.state === 'dark' ? ['It is dark at any hour, so it dazzles nobody at night.'] : []),
+    ...(fineNight ? ['It has a version for the night, and every word in it can be read.'] : []),
     ...(first.company.list.length ? [] : ['No other company gets to know who visits it.']),
   ];
   const fitting = options.previous ? compareReports(options.previous, { ...result, speed }, first.still) : null;
 
   return {
-    version: 1,
+    version: EDITION,
     id: options.id,
     url: first.finalUrl,
-    host: site,
+    host: placeOf(first.finalUrl),
     title: first.outline.title || site,
     createdAt: new Date(start).toISOString(),
     tookMs: now() - start,
@@ -386,7 +402,8 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
     ...(fitting ? { fitting } : {}),
     findings: result.findings,
     good: [...result.good.slice(0, 4 - quiet.length), ...quiet],
-    css: second.css,
+    // A night that was fine stays fine, so what it needs next to the repairs belongs to them.
+    css: fineNight && night?.css ? `${second.css}\n\n/* ${second.css ? 'So that the repairs can be read at night as well' : 'At night'} */\n${night.css}` : second.css,
     steps,
     model: notes ? host.critic!.name : null,
     ...(turnedDown.length ? { turnedDown } : {}),

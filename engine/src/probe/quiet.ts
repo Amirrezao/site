@@ -58,8 +58,24 @@ export function showWords(): void {
   for (const el of document.querySelectorAll(`[data-${HIDE}]`)) el.removeAttribute(`data-${HIDE}`);
 }
 
+const STILL = 'site-still';
+
+/**
+ * Many pages let their colours and sizes glide to a new value. Whoever measures during the way gets
+ * numbers that are neither here nor there, so from now on everything arrives at once. Inside a layer
+ * this also wins against lines of the page that are marked as important.
+ */
+export function holdStill(): void {
+  if (document.getElementById(STILL)) return;
+  const style = document.createElement('style');
+  style.id = STILL;
+  style.textContent = '@layer site-still { *, ::before, ::after { transition: none !important; } }';
+  document.head.append(style);
+}
+
 /** Scrolls through the page once, so pictures and sections that wait for the visitor appear. */
 export async function wake(depth: number): Promise<number> {
+  holdStill();
   const limit = depth / zoom();
   const height = Math.min(limit, document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += fold() * 0.8) {

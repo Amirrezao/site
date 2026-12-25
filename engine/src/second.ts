@@ -1,6 +1,6 @@
 import { readNoteCss } from './agent/patch';
 import type { Critic, Look, Note, Notes } from './agent/critic';
-import { dyeForNight, labelFaults, photographLabel, tryOutfits, type Fitted, type NightAfter } from './dyes';
+import { asBefore, dyeForNight, labelFaults, mendAtNight, photographLabel, tryOutfits, type Fitted, type NightAfter } from './dyes';
 import { filmRepairs, type Film, type SceneWish } from './film';
 import type { FirstVisit, LighterPicture, PhotoWords, Torn } from './first';
 import { blanksOf, MODEL_DEPTH, readPhotoWords, shadePhotos, TORN_HEIGHT } from './first';
@@ -226,7 +226,7 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
   const phoneBoxes = await ask(page, 'boxes', paths);
   const film = await filmRepairs(page, kept, labels, [...plan.scenes, ...tried.map(({ note, changes }, i) => ({ id: `eye-${i}`, weight: note.weight, path: touched(changes)[0] ?? '' }))]);
 
-  const night = first.night ? await dyeForNight(page, first.night, height).catch(() => null) : null;
+  let night = first.night && !first.night.door ? await dyeForNight(page, first.night, height).catch(() => null) : null;
   const outfits = plan.letters ? await tryOutfits(page, height, plan.letters).catch(() => []) : [];
 
   await ask(page, 'asLaptop');
@@ -243,6 +243,13 @@ export async function secondVisit(page: PageLike, plan: SecondPlan): Promise<Sec
   pattern.desktop = await ask(page, 'pieces');
   let label: SecondVisit['label'] = null;
   if (first.label && labelFaults(first.label.now).length) label = { words: await ask(page, 'sewLabel', plan.notes?.description || first.label.words.text), bytes: await photographLabel(page) };
+  if (first.night?.door) {
+    // Colours that were chosen by day may be the wrong ones for the night of the page.
+    const coloured = kept.some((c) => c.kind === 'css' && ('color' in c.decls || 'background-color' in c.decls));
+    night = first.night.reading.weak || coloured
+      ? await mendAtNight(page, first.night, first.finalUrl, height, () => ask(page, 'apply', kept, labels))
+      : asBefore(first.night.reading);
+  }
   const old = plan.old ? await onOldPhone(page, traffic.cdp, first.finalUrl) : null;
 
   return {

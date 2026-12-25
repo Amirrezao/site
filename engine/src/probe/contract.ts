@@ -184,6 +184,8 @@ export interface NightReading {
   /** The share of the words that stand on something dark. */
   dark: number;
   worst: NightWord[];
+  /** What is written on html and body, such as html.dark. */
+  marks: string[];
 }
 
 /** Threads under words. found: what was measured there is off. mended: it is fine now. shown: somebody asked for these words. */
@@ -246,8 +248,8 @@ export interface Probe {
   labelNow(): Later<LabelNow>;
   labelWords(text?: string): Later<LabelWords>;
   markWords(marks: WordMark[]): Later<number>;
-  /** `atOnce` shows the night in broad daylight, for a look at it. */
-  mix(name: DyeName, letters?: string, atOnce?: boolean): Later<void>;
+  /** `atOnce` shows the night in broad daylight, for a look at it. `mark` is how the page itself writes down that it is dark. */
+  mix(name: DyeName, letters?: string, atOnce?: boolean, mark?: string): Later<void>;
   nightReading(): Later<NightReading>;
   outline(max: number): Later<Outline>;
   pieces(): Later<Piece[]>;

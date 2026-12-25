@@ -56,6 +56,9 @@ const STREET = /\b\d{1,5}[a-z]?,?\s+(?:[A-Z][\w'’.-]+\s){1,4}(?:Street|St|Road
 const POST = /\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b|\b[A-Z]{2}\s\d{5}(?:-\d{4})?\b/;
 const TRADE = /\b(book (?:a|your|now|an)|appointment|visit us|find us|our (?:shop|salon|studio|store|workshop|kitchen)|salon|clinic|dental|dentist|restaurant|trattoria|café|cafe|bakery|barber|florist|flowers|weddings?|workshop|garage|takeaway|physio)/i;
 
+/** Buttons nearly every website has. They say nothing about what people can do on this one. */
+const EVERYWHERE = /^(?:(?:view|my|your|open|show|mein|mon|mi|il mio)\s+)?(?:menu|menü|menú|close|schließen|fermer|cerrar|chiudi|search|suche|buscar|cerca|recherche|log ?in|sign ?in|anmelden|connexion|account|konto|compte|cuenta|bag|basket|cart|warenkorb|panier|carrito|cesta|carrello|winkelwagen|winkelmand|sacola|carrinho|dark|light|theme|language|sprache|langue|skip.*)(?:\s*\(?\d{1,3}\)?)?$/i;
+
 const about = (): string => document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ?? '';
 
 function nameOf(data: Thing | undefined): Fact {
@@ -136,9 +139,10 @@ export function facts(): Facts {
   const given = addressText(place?.address);
   const address: Fact = given ? { text: short(given), source: 'data', ...(seenAddress?.path ? { path: seenAddress.path } : {}) } : seenAddress ?? missing;
 
-  const first = [...document.querySelectorAll('a[href], button, input[type="submit"]')]
+  const buttons = [...document.querySelectorAll('a[href], button, input[type="submit"]')]
     .filter((el) => looksLikeButton(el) && isSeen(el) && !el.closest('nav'))
-    .sort((a, b) => boxOf(a).y - boxOf(b).y)[0];
+    .sort((a, b) => boxOf(a).y - boxOf(b).y);
+  const first = buttons.find((el) => !EVERYWHERE.test(words(el))) ?? buttons[0];
   const door = Boolean(place) || address.source !== 'missing';
   const trade = TRADE.test(document.body.innerText.slice(0, 5000));
   const local = door || (trade && (hours.source !== 'missing' || phone.source !== 'missing'));

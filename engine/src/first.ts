@@ -1,5 +1,5 @@
 import { companiesOf, cookiesOf, withoutThem, type KnownCompanies } from './company';
-import { lookAtNight, photographLabel, type NightBefore } from './dyes';
+import { comeBackAtNight, lookAtNight, photographLabel, type NightBefore } from './dyes';
 import type { PageLike } from './port';
 import type { AssistantView, Blank, Box, ColourPair, CompanyView, Errand, Piece, Pull, Speed, StretchResult, Tear } from './types';
 import { ask, dress, LAPTOP, LAPTOP_DEPTH, onOldPhone, open, PHONE, PHONE_DEPTH, shoot, sleep, toBase64, Traffic } from './visit';
@@ -230,7 +230,7 @@ export async function firstVisit(
   const images = await ask(page, 'images');
   const health = await ask(page, 'health');
   const label = { now: await ask(page, 'labelNow'), words: await ask(page, 'labelWords'), bytes: null as Uint8Array | null };
-  const night = await lookAtNight(page, height);
+  let night = await lookAtNight(page, height);
   const stretch = await ask(page, 'stretch');
   const torn = await photographTear(page, stretch);
   const lighter = await lightenPictures(page, traffic, images);
@@ -259,6 +259,8 @@ export async function firstVisit(
   blanks.desktop = blanksOf(await ask(page, 'pieces'));
   if (label.now.size && label.now.whole && (await ask(page, 'showLabelPicture', label.now.picture))) label.bytes = await photographLabel(page);
   const chip = Number(await page.evaluate('window.__noChip || 0'));
+  // From here on the page is opened again and again, so everything about this visit has to be known.
+  night = await comeBackAtNight(page, finalUrl, height, night);
   if (old && company.list.length) {
     const alone = await withoutThem(page, traffic.cdp, finalUrl, files);
     if (alone) company.alone = alone;

@@ -30,6 +30,23 @@ export function readLink(input: string): URL {
   return url;
 }
 
+/** Longer names no longer fit above a report. */
+const NAME = 44;
+
+/** What people would call this page: the website, and the folder when the page lives in one. */
+export function placeOf(link: string): string {
+  const { hostname, pathname } = new URL(link);
+  const site = hostname.replace(/^www\./, '');
+  let path = pathname.replace(/\/(index\.\w+)?$/i, '');
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Half a sign is still an address, only not a pretty one.
+  }
+  const end = `/…/${path.split('/').pop()}`;
+  return [path, path.split('/').length > 2 ? end : ''].map((p) => site + p).find((name) => name.length <= NAME) ?? site;
+}
+
 /** Two links that lead to the same page share one key. */
 export function linkKey(url: URL): string {
   const path = url.pathname.replace(/\/(index\.html?)?$/, '') || '/';

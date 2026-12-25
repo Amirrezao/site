@@ -433,7 +433,8 @@ export interface FilmView {
 }
 
 export interface Report {
-  version: 1;
+  /** The edition of the checks behind this report. */
+  version: number;
   id: string;
   url: string;
   host: string;

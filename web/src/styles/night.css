@@ -23,6 +23,8 @@
 
 .night-words {
   display: grid;
+  /* Long lines of code move inside their box and don't push the lamp aside. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   align-content: center;
   padding-top: var(--gap);

@@ -10,6 +10,7 @@ import {
   backdrop, boxOf, find, isAsleep, isPainted, isSeen, lookAtPaper, looksLikeButton, needed, ownText, pathOf, selectorsFor, strongSelectorFor, textElements, viewWidth, words, zoom,
 } from './dom';
 import type { Dyed, DyeName, Health, NightReading, NightWord, RawIssue } from './contract';
+import { holdStill } from './quiet';
 
 type Styled = HTMLElement | SVGElement;
 type Job = 'page' | 'panel' | 'deep' | 'band' | 'press';
@@ -168,6 +169,8 @@ interface Mixed {
   short: Map<Styled, { size: number; width: number; inBar: boolean }>;
   /** Show the night now, and not only on a dark screen. */
   atOnce: boolean;
+  /** How the page writes down that it is dark, such as html.dark. Empty when it leaves that to the browser. */
+  mark: string;
 }
 
 let mixed: Mixed | null = null;
@@ -215,14 +218,15 @@ function isDarkLogo(img: HTMLImageElement): boolean {
 }
 
 /** Works out a new colour for everything on the page as it is now. Nothing changes yet. */
-export async function mix(name: DyeName, home = '', atOnce = false): Promise<void> {
+export async function mix(name: DyeName, home = '', atOnce = false, mark = ''): Promise<void> {
+  holdStill();
   rinse();
   lookAtPaper();
   const wishes = new Map<Styled, Wish>();
   const photos = new Set<Element>(wordsOnPictures(400, 1e6).map((w) => find(w.path)!));
   const short: Mixed['short'] = new Map();
   const inks: Mixed['inks'] = new Map();
-  mixed = { name, wishes, recipe: null, base: health(), photos, inks, short, atOnce };
+  mixed = { name, wishes, recipe: null, base: health(), photos, inks, short, atOnce, mark };
   if (name === 'mend') return;
 
   const all = [...document.body.querySelectorAll('*')].slice(0, 1600).filter((el) => !el.closest('svg') && !/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|BR|OPTION)$/.test(el.tagName) && isSeen(el));
@@ -442,7 +446,7 @@ function linesFor(wishes: Map<Styled, Wish>, strong: boolean, known: Map<string,
 }
 
 /** One block for each list of things that look alike, the way a person would write it. */
-function write(lines: Line[], scheme: Recipe['scheme'] | null, night: boolean): string {
+function write(lines: Line[], scheme: Recipe['scheme'] | null, night: boolean, mark = ''): string {
   const blocks = new Map<string, Map<string, string>>();
   for (const { selector, prop, value, strong } of lines) {
     const block = blocks.get(selector) ?? new Map<string, string>();
@@ -463,7 +467,11 @@ function write(lines: Line[], scheme: Recipe['scheme'] | null, night: boolean): 
     ...[...bodies].map(([body, selectors]) => `${selectors.join(',\n')} {\n${body}\n}`),
     ...(scheme ? ['::placeholder {\n  color: inherit;\n  opacity: 0.75;\n}'] : []),
   ].join('\n\n');
-  return night ? `:root {\n  color-scheme: light dark;\n}\n\n@media (prefers-color-scheme: dark) {\n${css.replace(/^(?=.)/gm, '  ')}\n}` : css;
+  if (!night) return css;
+  const inside = (mark.startsWith('body') ? css.replace(/^body(?=[ ,])/gm, '&') : css).replace(/^(?=.)/gm, '  ');
+  // A page with a switch of its own is only dark while its mark is there, whatever the browser says.
+  if (mark) return `${mark} {\n  color-scheme: dark;\n${inside ? `\n${inside}\n` : ''}}`;
+  return `:root {\n  color-scheme: light dark;\n}\n\n@media (prefers-color-scheme: dark) {\n${inside}\n}`;
 }
 
 function put(css: string): void {
@@ -479,12 +487,12 @@ function put(css: string): void {
 /** Puts the dye on, looks where the page still has its old colours, and says it louder there. */
 export function dip(): Dyed {
   if (!mixed) return { css: '', lowest: 0, weak: 0, trouble: 'Nothing was mixed.', letters: '' };
-  const { name, wishes, recipe, base, photos, atOnce } = mixed;
+  const { name, wishes, recipe, base, photos, atOnce, mark } = mixed;
   const night = name === 'night' || name === 'mend';
   const known = new Map<string, Element[]>();
   let lines: Line[] = [];
   const show = (): string => {
-    const css = write(lines, recipe?.scheme ?? null, night);
+    const css = write(lines, recipe?.scheme ?? null, night, mark);
     put(night && atOnce ? css.replace('color-scheme: light dark', 'color-scheme: dark').replace('(prefers-color-scheme: dark)', 'all') : css);
     lookAtPaper();
     return css;
@@ -561,7 +569,8 @@ export function dip(): Dyed {
     trouble = worse(health(), base);
   }
   const { lowest, weak } = readWords(photos);
-  return { css, lowest, weak, trouble, letters };
+  // A page that had nothing to mend needs no lines at all.
+  return { css: name === 'mend' && !lines.length ? '' : css, lowest, weak, trouble, letters };
 }
 
 /** Takes the dye out again. */
@@ -619,8 +628,21 @@ function says(): NightReading['says'] {
   return light ? (/\bonly\b/i.test(text) ? 'only light' : 'light') : 'nothing';
 }
 
+/** Everything that is written on the two outermost elements, the way a stylesheet would ask for it. */
+function marks(): string[] {
+  return [document.documentElement, document.body].flatMap((el) => {
+    const tag = el.tagName.toLowerCase();
+    const plain = (text: string): boolean => /^[a-z][\w-]{0,40}$/i.test(text);
+    return [
+      ...[...el.classList].filter(plain).map((name) => `${tag}.${name}`),
+      ...[...el.attributes].filter(({ name, value }) => /^data-|theme|mode|scheme/.test(name) && plain(value)).map(({ name, value }) => `${tag}[${name}="${value}"]`),
+    ];
+  });
+}
+
 /** The page as it is painted at this moment. Asked by day and again at night, it tells what the page does in between. */
 export function nightReading(): NightReading {
+  holdStill();
   lookAtPaper();
   const photos = new Set<Element>(wordsOnPictures(400, 1e6).map((w) => find(w.path)!));
   const { lowest, weak, all, onDark } = readWords(photos);
@@ -630,5 +652,5 @@ export function nightReading(): NightReading {
   });
   const worst: NightWord[] = weakWords(photos).sort((a, b) => a.value - b.value).slice(0, 3)
     .map(({ el, value }) => ({ path: pathOf(el), box: boxOf(el), text: words(el).slice(0, 60), value: Math.round(value * 10) / 10 }));
-  return { says: says(), look: look.join(' '), lowest, weak, words: all, dark: all ? onDark / all : 0, worst };
+  return { says: says(), look: look.join(' '), lowest, weak, words: all, dark: all ? onDark / all : 0, worst, marks: marks() };
 }

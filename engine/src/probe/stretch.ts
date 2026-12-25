@@ -78,6 +78,14 @@ function pullSize(times: number): void {
 
 function turnRound(): void {
   const root = document.documentElement;
+  // Some things wait outside on the left, such as a link for people who use the keyboard. In a page that reads from
+  // the right they would wait on the other side. Left where they are, they would make the page miles wide.
+  for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+    if (el.getBoundingClientRect().right + scrollX > 0 || !/absolute|fixed/.test(getComputedStyle(el).position)) continue;
+    const own = [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')] as const;
+    el.style.setProperty('display', 'none', 'important');
+    back.push(() => (own[0] ? el.style.setProperty('display', ...own) : el.style.removeProperty('display')));
+  }
   const was = root.getAttribute('dir');
   root.setAttribute('dir', was === 'rtl' ? 'ltr' : 'rtl');
   back.push(() => (was === null ? root.removeAttribute('dir') : root.setAttribute('dir', was)));
