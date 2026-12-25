@@ -1,0 +1,48 @@
+Software from other people that is part of this website
+
+axe-core, part of probe.js
+Copyright (c) 2015-2026 Deque Systems, Inc. Mozilla Public License 2.0
+https://github.com/dequelabs/axe-core
+
+Mediabunny, part of the file that makes the films
+Copyright (c) 2026-present, Vanilagy and contributors. Mozilla Public License 2.0
+https://github.com/Vanilagy/mediabunny
+
+Both are used without changes, and their source code is at the addresses above.
+The text of the licence is at https://www.mozilla.org/MPL/2.0/
+
+rrweb, part of the file that shows one repair at a time
+Copyright (c) 2018 Contributors (https://github.com/rrweb-io/rrweb/graphs/contributors)
+https://github.com/rrweb-io/rrweb
+
+third-party-web, the list that says which company an address belongs to
+Copyright (c) 2019 Patrick Hulce
+https://github.com/patrickhulce/third-party-web
+
+Both are under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Typefaces, under the SIL Open Font License 1.1
+Archivo: fonts/OFL-Archivo.txt
+Atkinson Hyperlegible Next: fonts/OFL-Atkinson.txt
+Young Serif: shop/OFL-Young.txt
+Bodoni Moda: fonts/OFL-Bodoni-Moda.txt
+Jost: fonts/OFL-Jost.txt
+Oswald and Open Sans, in the made-up bike shop: northside/OFL.txt
