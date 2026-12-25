@@ -1,0 +1,14 @@
+Copyright (c) 2026 Amirreza Ashab. All rights reserved.
+
+This code is published so that people can read it. You may look at it and run it on your own
+computer to see how it works. You may also let GitHub run it as an action, to look after a website
+of your own. You may not copy, change, publish or sell it, in whole or in part, without written
+permission.
+
+Work by other people keeps its own licence:
+
+- The typefaces Archivo, Atkinson Hyperlegible Next, and the ones used by the sample shops are
+  under the SIL Open Font License. The texts are in web/public/fonts
+  and in samples/pages/OFL.txt.
+- The packages listed in package.json are installed from npm under their own licences.
+  One of them, axe-core by Deque Systems (MPL 2.0), does part of the accessibility checks.

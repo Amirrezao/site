@@ -1,0 +1,38 @@
+@font-face { font-family: Vibes; src: url(files/great-vibes-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Quicksand; font-weight: 300; src: url(files/quicksand-latin-300-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Quicksand; font-weight: 500; src: url(files/quicksand-latin-500-normal.woff2) format('woff2'); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 300 14px/1.5 Quicksand, Verdana, sans-serif; color: #b79aa0; background: #fff; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
+.logo { font: 32px Vibes, cursive; color: #dc8fa0; text-decoration: none; }
+nav { white-space: nowrap; }
+nav a { color: #dcb6be; font-size: 13px; text-decoration: none; margin-left: 10px; }
+.hero { width: 100%; display: block; }
+h1, h2 { font-family: Vibes, cursive; font-weight: 400; color: #dc8fa0; margin: 0 0 10px; line-height: 1.15; }
+h1 { font-size: 40px; }
+h2 { font-size: 36px; }
+.intro, .shop, .about, .visit { padding: 38px 20px 0; max-width: 1160px; margin: 0 auto; }
+.intro p { font-size: 15px; margin: 0 0 12px; }
+.link { color: #dc8fa0; font-size: 13px; }
+.cards { display: grid; gap: 24px; }
+.cards img { width: 100%; display: block; border-radius: 10px; }
+.cards article:nth-child(2) { position: relative; left: 3px; }
+.cards h3 { font-weight: 500; font-size: 17px; color: #b98792; margin: 12px 0 2px; }
+.cards p { margin: 0; font-size: 12px; }
+.cards b { font-weight: 500; color: #dc8fa0; }
+.about a { color: #dc8fa0; text-decoration: none; }
+.band { background: #f7c9d1; color: #fff; padding: 40px 20px; margin-top: 44px; text-align: center; }
+.band h2 { color: #fff; }
+.band p { max-width: 620px; margin: 0 auto 18px; font-size: 14px; }
+.pill { display: inline-block; background: #fff; color: #e9a5b2; font-size: 13px; font-weight: 500; padding: 7px 18px; border-radius: 40px; text-decoration: none; }
+footer { padding: 40px 20px 26px; }
+footer a { color: #dcb6be; font-size: 11px; margin-right: 10px; }
+@media (min-width: 800px) {
+  header { padding: 20px 48px; }
+  nav a { margin-left: 28px; font-size: 14px; }
+  .hero { height: 520px; object-fit: cover; object-position: center 60%; }
+  h1 { font-size: 58px; }
+  h2 { font-size: 46px; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+  .intro, .shop, .about, .visit { padding-top: 58px; }
+}

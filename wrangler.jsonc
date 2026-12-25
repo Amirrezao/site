@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "site",
+  "main": "./server/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "keep_names": false,
+  // Errors are logged. Visits are not, because they would contain addresses.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+
+  // The website that is allowed to use this server.
+  "vars": { "SITE_ORIGIN": "https://amirrezao.github.io" },
+
+  // A real Chrome, ten free minutes a day.
+  "browser": { "binding": "BROWSER" },
+
+  // Gemma 4, 10,000 free neurons a day.
+  "ai": { "binding": "AI" },
+
+  // One desk keeps the queue, the daily limits and the finished reports.
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "TABLE", "class_name": "Table" }] },
+  "exports": {
+    "Desk": { "type": "durable-object", "storage": "sqlite" },
+    "Table": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

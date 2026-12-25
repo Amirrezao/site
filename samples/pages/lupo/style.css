@@ -1,0 +1,43 @@
+@font-face { font-family: Cormorant; font-weight: 300; src: url(files/cormorant-garamond-latin-300-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Cormorant; font-weight: 500; src: url(files/cormorant-garamond-latin-500-normal.woff2) format('woff2'); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Carlito', Calibri, 'Helvetica Neue', Arial, sans-serif; color: #9a9088; background: #fffdfa; }
+h1, h2, h3 { font-family: Cormorant, Georgia, serif; font-weight: 300; color: #7b2d26; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px; background: #fffdfa; }
+.brand { font-family: Cormorant, Georgia, serif; font-size: 23px; color: #7b2d26; text-decoration: none; }
+.menu a { font-size: 11px; color: #cdb48a; text-decoration: none; margin-left: 9px; }
+.hero { height: 430px; background: url(img/table.jpg) center 62% / cover; display: flex; align-items: center; justify-content: center; text-align: center; }
+.hero-text { max-width: 620px; padding: 0 24px; }
+.hero h1 { font-size: 40px; line-height: 1.1; color: #fff; margin: 0 0 12px; }
+.hero p { font-size: 15px; color: #fff; margin: 0 0 20px; font-weight: 300; }
+.btn { display: inline-block; font-size: 13px; padding: 6px 14px; background: #d3b06f; color: #fff; text-decoration: none; border: 0; border-radius: 2px; font-family: inherit; }
+section h2 { font-size: 31px; margin: 0 0 14px; }
+.story, .dishes, .info, .book { padding: 44px 20px 0; max-width: 1080px; margin: 0 auto; }
+.text { font-size: 14px; line-height: 1.22; margin: 0 0 14px; }
+.grid { display: grid; gap: 26px; }
+.dish { position: relative; }
+.dish img { width: 100%; display: block; }
+.tag { position: absolute; left: 0; top: 14px; width: 92px; height: 24px; overflow: hidden; white-space: nowrap; background: #7b2d26; color: #fff; font-size: 12px; line-height: 24px; padding: 0 10px; }
+.dish h3 { font-size: 23px; font-weight: 500; margin: 14px 0 2px; }
+.small { font-size: 13px; margin: 0; }
+.price { font-size: 14px; color: #cdb48a; }
+.tiny { font-size: 11px; margin: 0 0 6px; }
+.book form { display: grid; gap: 10px; max-width: 420px; justify-items: start; }
+.book input, .book select { width: 100%; font: 13px inherit; font-size: 13px; padding: 9px 10px; border: 1px solid #e6ddcf; background: #fff; color: #9a9088; border-radius: 2px; }
+footer { padding: 40px 20px 28px; text-align: center; font-size: 11px; color: #c4bbb0; }
+.social { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.social a { color: #cdb48a; line-height: 0; }
+@media (min-width: 800px) {
+  .menu a { font-size: 12px; margin-left: 26px; }
+  .top { padding: 22px 48px; }
+  .hero { height: 560px; }
+  .hero h1 { font-size: 62px; }
+  .hero p { font-size: 17px; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .story, .dishes, .info, .book { padding-top: 64px; }
+}
+
+/* Night. To be continued. */
+@media (prefers-color-scheme: dark) {
+  body { background: #171311; }
+}

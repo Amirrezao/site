@@ -1,0 +1,49 @@
+name: Site review
+description: Opens a page in a real browser, measures it, tries the repairs on it, and fails when the score is too low.
+author: Amirreza Ashab
+branding:
+  icon: scissors
+  color: yellow
+
+inputs:
+  url:
+    description: The page to look at.
+    required: true
+  least:
+    description: The lowest score that passes, from 0 to 100.
+    default: '70'
+  folder:
+    description: Where the report, the CSS and the pictures go.
+    default: site-review
+
+outputs:
+  score:
+    description: The score of the page as it is, from 0 to 100.
+    value: ${{ steps.fit.outputs.score }}
+  repaired:
+    description: The score with every repair in place.
+    value: ${{ steps.fit.outputs.repaired }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --no-audit --no-fund
+    - id: fit
+      shell: bash
+      env:
+        PAGE: ${{ inputs.url }}
+        LEAST: ${{ inputs.least }}
+        FOLDER: ${{ inputs.folder }}
+        TOOL: ${{ github.action_path }}
+      run: '"$TOOL/node_modules/.bin/tsx" "$TOOL/scripts/fit.ts" "$PAGE" --least "$LEAST" --folder "$FOLDER"'
+    - if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: site-review
+        path: ${{ inputs.folder }}
+        if-no-files-found: ignore
