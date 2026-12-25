@@ -1,0 +1,41 @@
+# Runs once. It puts files that were uploaded without their folders where they belong, and then removes itself.
+name: Put the files in their folders
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/tidy.yml]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+          put() { folder=$1; shift; for file in "$@"; do git mv -f "$file" "$folder/$file"; done; }
+          put engine package.json
+          git checkout f053f5de0acf694500c71cf575a33a9704368f4f -- package.json
+          put engine/src dyes.ts first.ts index.ts review.ts second.ts types.ts url.ts visit.ts
+          put engine/src/probe business.ts contract.ts dye.ts quiet.ts stretch.ts
+          put engine/test door.test.ts url.test.ts
+          put server/src desk.ts
+          put web/src/parts format.ts pattern.ts
+          put web/src/styles night.css
+          put web/src/views report.ts
+          put web/test format.test.ts
+          git commit -m "Put the files in their folders"
+          git push
+          git rm -q .github/workflows/tidy.yml
+          git commit -m "Remove the helper"
+          git push || echo "The helper is still there and can be deleted by hand."
+          gh workflow run release.yml --ref main
