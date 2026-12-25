@@ -1,0 +1,171 @@
+@layer views {
+/* ---- the label in the collar: how a link looks when it is sent ---- */
+.label-part {
+  padding-block: var(--gap);
+}
+
+.label-in {
+  display: grid;
+  gap: 26px;
+}
+
+.label-sides {
+  display: grid;
+  gap: 34px clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+
+.label-side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.bubble {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 440px);
+  padding: 8px 8px 10px;
+  border-radius: 20px 20px 20px 5px;
+  background: #dfe9fb;
+}
+
+.bubble-link {
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
+  color: #1b3fd0;
+  text-decoration: underline;
+}
+
+.link-card {
+  display: grid;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  line-height: 1.35;
+}
+
+.link-card img {
+  width: 100%;
+  height: auto;
+}
+
+.card-words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 16px 14px;
+}
+
+.card-title {
+  overflow-wrap: anywhere;
+}
+
+.card-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.card-where {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.at-feed {
+  width: min(100%, 560px);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--line);
+}
+
+.at-feed .card-words {
+  background: var(--chalk);
+}
+
+.at-feed .card-title {
+  font-size: 1.1875rem;
+}
+
+.at-feed .card-text {
+  display: none;
+}
+
+.at-search {
+  gap: 6px;
+  width: min(100%, 600px);
+  overflow: visible;
+  border-radius: 0;
+}
+
+.at-search .card-title {
+  color: #1b3fd0;
+  font-size: 1.3125rem;
+  font-weight: 400;
+}
+
+.at-search .card-text.is-missing {
+  color: var(--soft);
+  font-style: italic;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--chalk);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.label-faults {
+  display: grid;
+  gap: 6px;
+  max-width: 46ch;
+  margin-top: 10px;
+}
+
+.label-faults li {
+  position: relative;
+  padding-left: 30px;
+}
+
+.label-faults li::before {
+  content: '';
+  position: absolute;
+  top: 0.38em;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--shine), var(--pin);
+}
+
+.label-use {
+  display: grid;
+  gap: 16px;
+  max-width: 58ch;
+  margin-top: 8px;
+}
+
+.label-use p {
+  color: var(--soft);
+}
+
+@media (min-width: 760px) {
+  .label-sides {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+}

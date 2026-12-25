@@ -1,0 +1,200 @@
+@layer views {
+/* ---- a rail with outfits ---- */
+.outfits {
+  padding-block: var(--gap) calc(var(--gap) * 0.8);
+}
+
+.rail {
+  overflow-x: auto;
+  overflow-y: clip;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.rail-in {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(18px, 2.6vw, 44px);
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 26px var(--edge) 56px;
+  border: 0;
+}
+
+.rail-tube {
+  position: absolute;
+  z-index: 0;
+  top: 24px;
+  right: 0;
+  left: 0;
+  height: 13px;
+  background: linear-gradient(#7d8499, #f4f6fb 26%, #c3c9d8 48%, #6f768c 82%, #8f96aa);
+  box-shadow: 0 9px 12px -5px rgb(27 35 64 / 0.4);
+}
+
+.hung {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: clamp(212px, 19vw, 272px);
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+
+.hung input {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hung-cloth {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  transform-origin: 50% 12px;
+}
+
+.hung-hanger {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  margin-top: -9px;
+  pointer-events: none;
+}
+
+/* The clips hold the page a little below its edge. */
+.hung-page {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 94%;
+  height: clamp(330px, 34vw, 470px);
+  margin-top: -16%;
+  overflow: hidden;
+  background: var(--chalk);
+  box-shadow: 0 0 0 1px rgb(27 35 64 / 0.14), 0 26px 34px -18px rgb(27 35 64 / 0.5);
+  transition: box-shadow 0.25s;
+}
+
+/* The clips bite into a strip of plain paper, and leave the page alone. */
+.hung-strip {
+  display: block;
+  height: 30px;
+  background: #f7f9fd;
+}
+
+/* Folds, very soft. They make paper out of a picture. */
+.hung-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(97deg, rgb(27 35 64 / 0.1), transparent 9%, rgb(255 255 255 / 0.12) 27%, transparent 46%, rgb(27 35 64 / 0.07) 66%, transparent 82%, rgb(27 35 64 / 0.1));
+  pointer-events: none;
+}
+
+.hung-page img {
+  width: 100%;
+  height: auto;
+}
+
+.hung-name {
+  position: relative;
+  z-index: 2;
+  margin-top: 20px;
+  padding: 4px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.hung input:checked ~ .hung-cloth .hung-page {
+  box-shadow: 0 0 0 3px var(--thread), 0 34px 44px -18px rgb(27 35 64 / 0.6);
+}
+
+.hung input:checked ~ .hung-name {
+  background: var(--thread);
+  color: #fff;
+}
+
+.hung input:focus-visible ~ .hung-name {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.hung:hover .hung-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.outfit-facts {
+  display: grid;
+  gap: 14px clamp(28px, 5vw, 80px);
+  min-height: 176px;
+}
+
+.outfit-facts h3 {
+  font: 800 2.5rem/1 var(--display);
+  font-stretch: 72%;
+}
+
+.outfit-facts p {
+  max-width: 46ch;
+}
+
+.outfit-facts dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.outfit-facts dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 24px;
+  padding-block: 9px;
+  border-bottom: 2px dotted var(--line);
+}
+
+.outfit-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.outfit-ask {
+  color: var(--soft);
+}
+
+@media (min-width: 900px) {
+  .outfit-facts {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) auto;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .outfit-facts h3,
+  .outfit-facts > p {
+    grid-column: 1;
+  }
+
+  .outfit-facts dl,
+  .outfit-facts .outfit-ask {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+
+  .outfit-facts .row {
+    grid-row: 1 / 3;
+    grid-column: 3;
+  }
+}
+}

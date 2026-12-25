@@ -1,0 +1,94 @@
+@layer views {
+/* ---- the picture for a feed ---- */
+.share-room {
+  width: min(1040px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100svh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 22px;
+  background: var(--chalk);
+  color: var(--ink);
+  box-shadow: 0 40px 90px -30px rgb(27 35 64 / 0.7);
+}
+
+.share-room::backdrop {
+  background: rgb(27 35 64 / 0.62);
+}
+
+.share-in {
+  display: grid;
+  gap: 24px;
+  padding: clamp(14px, 2.4vw, 30px);
+}
+
+.share-picture {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: var(--tape);
+}
+
+.share-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.share-side h2:focus {
+  outline: none;
+}
+
+.share-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.share-lines legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.share-lines label,
+.share-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.share-room input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--thread);
+}
+
+.share-lines label:has(input:checked) {
+  font-weight: 700;
+}
+
+@media (min-width: 760px) {
+  .share-in {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+    gap: clamp(24px, 3.4vw, 46px);
+  }
+
+  .share-picture {
+    max-height: calc(100svh - 84px);
+    width: auto;
+    max-width: 100%;
+  }
+
+  .share-side {
+    padding-block: 10px;
+  }
+}
+}

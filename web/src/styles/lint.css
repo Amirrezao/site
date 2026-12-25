@@ -1,0 +1,136 @@
+@layer views {
+/* ---- lint: other companies that cling to the page ---- */
+.company {
+  padding-block: var(--gap);
+}
+
+.wool {
+  --at: 4%;
+  --roll: 0;
+  position: relative;
+  height: clamp(230px, 24vw, 310px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(120% 140% at 20% 0, rgb(120 140 210 / 0.24), transparent 60%), url('/table/wool.webp') 0 0 / 240px, var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 -40px 60px -30px rgb(4 7 20 / 0.7);
+  touch-action: pan-y;
+}
+
+/* Where the roller has been, the wool is clean and lies in one direction. */
+.wool::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--at);
+  background: linear-gradient(90deg, rgb(150 172 240 / 0.13), rgb(150 172 240 / 0.2));
+}
+
+.fluff {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: calc(170px * var(--size));
+  height: calc(130px * var(--size));
+  margin: calc(-65px * var(--size)) 0 0 calc(-85px * var(--size));
+}
+
+.fluff::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lint) center / contain no-repeat;
+  rotate: var(--turn);
+  transition: scale 0.16s, opacity 0.12s 0.05s;
+}
+
+.fluff b {
+  position: absolute;
+  top: 86%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgb(18 24 48 / 0.86);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: opacity 0.12s;
+}
+
+.fluff.is-off::before {
+  opacity: 0;
+  scale: 0.5;
+}
+
+.fluff.is-off b {
+  opacity: 0;
+}
+
+/* The roll stands upright and moves to the right, with the handle behind it. */
+.roller {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--at);
+  width: clamp(330px, 34vw, 440px);
+  aspect-ratio: 800 / 740;
+  translate: -84.5% -50%;
+  background: url('/table/roller.webp') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.wool input {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.wool:has(input:focus-visible) {
+  outline: 3px solid var(--thread);
+  outline-offset: 4px;
+}
+
+.wool-sum {
+  margin-top: 18px;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.wool-hint {
+  color: var(--soft);
+}
+
+.guests {
+  margin-top: 34px;
+}
+
+.guests td {
+  white-space: nowrap;
+}
+
+/* Words may break, numbers may not. */
+.guests td:nth-child(2) {
+  white-space: normal;
+}
+
+@media (max-width: 619px) {
+  .guests :is(th, td) {
+    padding-right: 14px;
+  }
+
+  .guests :is(th, td):last-child {
+    display: none;
+  }
+}
+
+.company-end {
+  max-width: 66ch;
+  margin-top: 26px;
+}
+}

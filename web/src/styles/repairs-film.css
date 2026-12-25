@@ -1,0 +1,144 @@
+@layer views {
+/* ---- one repair at a time ---- */
+.reel {
+  padding-bottom: var(--gap);
+}
+
+.reel-in {
+  display: grid;
+  gap: 34px clamp(32px, 6vw, 100px);
+  align-items: center;
+}
+
+.reel-screen {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 332px);
+  aspect-ratio: 390 / 740;
+  overflow: hidden;
+  border: 10px solid var(--ink);
+  border-radius: 40px;
+  background: #fff;
+  box-shadow: 0 30px 54px -24px rgb(27 35 64 / 0.6);
+}
+
+.reel-page {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.reel-page .replayer-mouse {
+  display: none;
+}
+
+.reel-page iframe {
+  display: block;
+  border: 0;
+}
+
+.reel-cover {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  transition: opacity 0.35s;
+}
+
+.reel-cover.is-gone {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+
+.reel-ring {
+  position: absolute;
+  border: 3.5px dashed var(--thread);
+  border-radius: 9px;
+  background: rgb(36 71 240 / 0.08);
+  pointer-events: none;
+  animation: ring 0.26s var(--out);
+}
+
+@keyframes ring {
+  from { scale: 1.12; opacity: 0; }
+}
+
+.reel-side {
+  display: grid;
+  gap: 18px;
+}
+
+.reel-now {
+  display: grid;
+  gap: 10px;
+  align-content: end;
+  min-height: 8.6rem;
+}
+
+.reel-title {
+  font: 800 clamp(1.75rem, 3vw, 2.5rem)/1.05 var(--display);
+  font-stretch: 74%;
+  text-wrap: balance;
+}
+
+.reel-title .dot {
+  width: 38px;
+  height: 38px;
+  margin-right: 6px;
+  vertical-align: 0.12em;
+  font-size: 1.0625rem;
+}
+
+.reel-title .dot.chalk {
+  border: 2.5px dashed var(--ink);
+  background: none;
+  color: var(--ink);
+}
+
+.reel-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+
+.reel-value .pair {
+  font-size: 1.75rem;
+}
+
+.reel-count {
+  margin-left: auto;
+  color: var(--soft);
+}
+
+.reel-told {
+  max-width: 52ch;
+  color: var(--soft);
+}
+
+@media (max-width: 799px) {
+  .reel-in {
+    gap: 20px;
+  }
+
+  .reel-screen {
+    width: 268px;
+    border-width: 8px;
+    border-radius: 34px;
+  }
+
+  .reel-now {
+    min-height: 7rem;
+  }
+}
+
+@media (min-width: 800px) {
+  .reel-in {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+}
+}

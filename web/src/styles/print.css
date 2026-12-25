@@ -1,0 +1,497 @@
+/* ---- a report on paper, or as a PDF ---- */
+@page {
+  size: A4;
+  margin: 15mm 14mm;
+}
+
+:root {
+  --gap: 9mm;
+}
+
+html {
+  font-size: 9.6pt;
+}
+
+body {
+  background: none;
+  line-height: 1.45;
+}
+
+* {
+  print-color-adjust: exact;
+}
+
+.skip,
+.top-nav,
+.foot,
+.more,
+.next,
+.takeaway,
+.bench-page,
+.heard-frame,
+.chalk-rub,
+.code,
+.report-head a,
+.good-list li::before,
+.report-bar,
+.thumb,
+.tear-view,
+.loupe,
+.sleeve-papers,
+.visitors.is-empty,
+.again-list,
+.again-head p:last-child,
+.weave,
+.reel,
+.night-room,
+.night-source,
+.outfit-facts,
+.wool,
+.wool-hint,
+.label-part .switch,
+.label-use {
+  display: none !important;
+}
+
+.wrap,
+.top {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.top {
+  padding-block: 0 2mm;
+}
+
+.report-head,
+.speed,
+.readout,
+.chalk-notes {
+  padding: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.report h1 {
+  font-size: 30pt;
+}
+
+.section-head {
+  display: block;
+  margin-bottom: 4mm;
+}
+
+.section-head h2 {
+  margin-bottom: 1.5mm;
+  font-size: 19pt;
+}
+
+.score {
+  margin-block: 3mm 0;
+}
+
+.score-words {
+  min-height: 40px;
+}
+
+.areas {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3mm 7mm;
+}
+
+/* The first page is a cover, and the list starts on a page of its own. */
+.bench {
+  break-before: page;
+}
+
+.bench .section-head p,
+.finding:has(.values) .finding-head .pair {
+  display: none;
+}
+
+/* Both versions next to each other take the place of the slider. */
+.on-paper {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4mm 7mm;
+  break-inside: avoid;
+  margin-block: 1mm 0;
+}
+
+.on-paper figure {
+  margin: 0;
+}
+
+.on-paper figcaption {
+  margin-bottom: 2mm;
+  font-weight: 700;
+}
+
+.on-paper-page {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 390 / 335;
+  border: 0.35mm solid var(--line);
+  border-radius: 2mm;
+}
+
+.on-paper-page img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+}
+
+.on-paper-page i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 5.4mm;
+  height: 5.4mm;
+  translate: -50% -50%;
+  border: 0.4mm solid #fff;
+  border-radius: 50%;
+  background: var(--pin);
+  color: #fff;
+  font: 700 7.5pt/1 var(--text);
+}
+
+.bench-grid,
+.pull-grid,
+.errands-grid {
+  display: block;
+}
+
+/* Somebody who holds the paper can point a phone at it and move the slider. */
+.paper-code {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+}
+
+.paper-code svg {
+  flex: none;
+  width: 17mm;
+  height: 17mm;
+}
+
+.turn {
+  margin-top: 5mm;
+  break-after: avoid;
+}
+
+.finding,
+.chalk-note,
+.answer,
+.bars,
+.good-list li,
+.chart tr {
+  break-inside: avoid;
+}
+
+.finding-head {
+  min-height: 0;
+  padding: 2mm 0 0.8mm;
+}
+
+.finding-body,
+.is-open .finding-body {
+  display: block;
+  padding: 0 0 2.4mm 11mm;
+}
+
+.finding-body p + p {
+  margin-top: 1mm;
+}
+
+.values {
+  padding: 0;
+  background: none;
+}
+
+.chalk-notes {
+  margin-top: 7mm;
+}
+
+.chalk-notes h3,
+.chalk-notes > p,
+.answers h3,
+.answers-lead,
+.section-head {
+  break-inside: avoid;
+  break-after: avoid;
+}
+
+/* Short parts stay in one piece, with their heading. */
+.answers,
+.chart,
+.good {
+  break-inside: avoid;
+}
+
+.chalk-notes > p,
+.chalk-state,
+.answers-lead,
+.answer-ask,
+.answers-more,
+.readout .section-head p,
+.turned-down p {
+  color: var(--soft);
+}
+
+.chalk-dot {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.chalk-note,
+.answer,
+.turned-down {
+  border-color: var(--line);
+}
+
+.turned-down:not([open]) {
+  display: none;
+}
+
+.readout-grid {
+  display: block;
+}
+
+.answers ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8mm;
+}
+
+.answer {
+  align-content: start;
+  padding-block: 2mm;
+}
+
+.readout,
+.speed,
+.good,
+.errands,
+.pulls,
+.earlier {
+  margin-top: 8mm;
+}
+
+.errands,
+.pulls,
+.earlier,
+.again,
+.night,
+.outfits,
+.company {
+  padding: 0;
+  background: none;
+}
+
+.night,
+.outfits,
+.company,
+.label-part {
+  break-inside: avoid;
+  margin-top: 9mm;
+  padding-block: 0;
+}
+
+.night-grid,
+.night-words {
+  display: block;
+}
+
+.night-lead,
+.night-facts {
+  max-width: none;
+}
+
+/* The whole rail fits on the sheet. */
+.rail {
+  overflow: visible;
+}
+
+.rail-in {
+  gap: 6mm;
+  width: auto;
+  padding: 3mm 0 0;
+}
+
+.hung {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.hung-page {
+  height: 58mm;
+}
+
+.hung .hung-name {
+  margin-top: 2mm;
+  background: none !important;
+  color: var(--ink) !important;
+}
+
+.errand-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 7mm;
+}
+
+.errand,
+.errand:first-child {
+  align-content: start;
+  padding-block: 1mm 2mm;
+  border: 0;
+}
+
+.errand,
+.scale,
+.pull-facts,
+.sleeve,
+.again-in,
+.earlier-grid,
+.paper-code {
+  break-inside: avoid;
+}
+
+.errand h3,
+.scale h3,
+.bars h3,
+.sleeve h3,
+.visitors h3 {
+  font-size: 12pt;
+}
+
+.pull-side {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5mm 12mm;
+}
+
+/* The heads of the pins need some room at the edge of the paper. */
+.pull-side,
+.errand-list {
+  padding-inline: 4mm;
+}
+
+.pull-facts {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 6mm;
+  padding-top: 3mm;
+}
+
+.sleeve {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 6mm;
+  margin-top: 6mm;
+  padding-top: 5mm;
+  border-color: var(--line);
+}
+
+.sleeve-list li {
+  padding-block: 1.6mm;
+  border-color: var(--line);
+}
+
+.sleeve-head > p:last-child,
+.sleeve-list span {
+  color: var(--soft);
+}
+
+.sleeve-count .was {
+  color: var(--pin);
+}
+
+.sleeve-count .is {
+  color: var(--thread);
+}
+
+.sleeve-list :is(.was-fine, .is-mended)::before {
+  border-color: var(--thread);
+}
+
+.visitors {
+  margin-top: 6mm;
+  padding: 0;
+}
+
+.again-in {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  padding: 7mm;
+  border-radius: 3mm;
+}
+
+.earlier-grid {
+  grid-template-columns: 42mm 42mm minmax(0, 1fr);
+  gap: 6mm;
+}
+
+.earlier-page {
+  height: 70mm;
+}
+
+.answer.missing .answer-text,
+.answer-source .was {
+  color: var(--pin);
+}
+
+.answer.data .answer-source b {
+  color: var(--thread);
+}
+
+.answer-source .thread {
+  stroke: var(--thread);
+}
+
+.good-list {
+  padding-left: 5mm;
+  list-style: disc;
+}
+
+.good-list li {
+  display: list-item;
+  padding: 0.6mm 0;
+}
+
+/* ---- the card for a phone call, or the pattern, on a sheet of its own ---- */
+@page pattern {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+:is(.prints-card, .prints-pattern) body > :not(dialog),
+.card-buttons,
+.pattern-head {
+  display: none !important;
+}
+
+.prints-card .card-room[open],
+.prints-pattern .pattern-room[open] {
+  position: static;
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+.prints-card .call-card {
+  width: 120mm;
+  padding: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+.prints-pattern .pattern-room {
+  page: pattern;
+}
+
+.prints-pattern .pattern-sheet svg {
+  width: 100%;
+  min-width: 0;
+  max-height: 190mm;
+}

@@ -1,0 +1,293 @@
+@layer views {
+/* ---- pull until it tears ---- */
+.pull {
+  padding-top: var(--gap);
+}
+
+.pull-room {
+  display: grid;
+  gap: 40px clamp(32px, 6vw, 96px);
+}
+
+.pull-sliders {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.pull-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+
+.pull-slider label,
+.pull-languages legend {
+  font-weight: 700;
+}
+
+.pull-slider .tape-range {
+  grid-column: 1 / -1;
+}
+
+.pull-slider output {
+  font: 800 1.75rem/1 var(--display);
+  font-stretch: 72%;
+}
+
+.pull-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pull-languages legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.pull-languages label {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.pull-languages input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pull-languages span,
+.pull-languages select {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+}
+
+.pull-languages label:hover span,
+.pull-languages select:hover {
+  border-color: var(--ink);
+}
+
+.pull-languages input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.pull-languages :is(input:focus-visible + span, select:focus-visible) {
+  outline: 3px solid var(--thread);
+  outline-offset: 2px;
+}
+
+.pull-note {
+  margin-top: 16px;
+  color: var(--soft);
+}
+
+/* On a phone the sliders stay in reach while the cards pass under them. */
+@media (max-width: 999px) {
+  .pull-speech {
+    order: -1;
+  }
+
+  .pull-sliders {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    gap: 6px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 12px var(--gutter) 8px;
+    background: var(--paper);
+    box-shadow: 0 14px 14px -14px rgb(27 35 64 / 0.3);
+  }
+
+  .pull-sliders .tape-range {
+    height: 50px;
+  }
+}
+
+.pull-cards {
+  display: grid;
+  gap: 34px clamp(24px, 3vw, 44px);
+  align-items: start;
+}
+
+.pull-card figcaption {
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+
+.card-holder {
+  position: relative;
+  width: min(100%, 330px);
+}
+
+/* The little shop. Both cards wear the same colours, and only the cut is different. */
+.shop-card {
+  --berry: #7b1536;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding: 22px 20px 24px;
+  border: 1px solid #ead9dd;
+  border-radius: 10px;
+  background: #fffafb;
+  box-shadow: 0 22px 34px -24px rgb(60 10 30 / 0.6);
+  color: #3b1a26;
+  font-size: calc(16px * var(--letters, 1));
+  line-height: 1.35;
+}
+
+.card-badge {
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: #f5dfe4;
+  font-size: 0.875em;
+}
+
+.card-title {
+  color: var(--berry);
+  font: 800 1.75em/1.1 var(--display);
+  font-stretch: 76%;
+}
+
+.card-links {
+  display: flex;
+  gap: 6px 18px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.card-price {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px dashed #dcbfc7;
+}
+
+.card-order {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--berry);
+  color: #fff;
+  font-weight: 700;
+}
+
+.is-tight :is(.card-badge, .card-title, .card-order, .card-links) {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.is-tight .card-badge {
+  width: 112px;
+  height: 29px;
+}
+
+.is-tight .card-title {
+  width: 218px;
+  height: 32px;
+}
+
+.is-tight .card-links {
+  width: 256px;
+  height: 23px;
+}
+
+.is-tight .card-price {
+  height: 35px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.is-tight .card-order {
+  width: 124px;
+  height: 46px;
+}
+
+.is-roomy .card-links,
+.is-roomy .card-price {
+  flex-wrap: wrap;
+}
+
+.is-roomy .card-order {
+  min-width: 124px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 10px 20px;
+  text-align: center;
+}
+
+.is-roomy :is(.card-title, .card-order, .card-badge, .card-links span, .card-price span) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tears i {
+  position: absolute;
+  border: 3px dashed var(--pin);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+.card-told {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  color: #1532c4;
+  font: 800 1.5rem/1.2 var(--display);
+  font-stretch: 72%;
+}
+
+.card-told::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--shine), var(--thread);
+}
+
+.is-torn .card-told {
+  color: #b3131f;
+}
+
+.is-torn .card-told::before {
+  background: var(--shine), var(--pin);
+}
+
+@media (min-width: 560px) {
+  .pull-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .pull-room {
+    grid-template: auto 1fr / minmax(0, 0.8fr) minmax(0, 1.25fr);
+    row-gap: 30px;
+  }
+
+  .pull-cards {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+}

@@ -1,0 +1,206 @@
+/* Red finds, yellow measures, blue mends. Every other surface is paper or ink. */
+:root {
+  color-scheme: only light;
+  --paper: #fff;
+  --chalk: #eef3fb;
+  --line: #cfdaec;
+  --ink: #1b2340;
+  --soft: #4d587a;
+  --tape: #ffd21f;
+  --tape-edge: #e9b800;
+  --pin: #dc2430;
+  --thread: #2447f0;
+  --display: Archivo, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --text: Atkinson, 'Helvetica Neue', Arial, sans-serif;
+  --gutter: clamp(18px, 4.4vw, 64px);
+  --edge: max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter)));
+  --gap: clamp(64px, 9vw, 132px);
+  /* The edge of the tape: one tick is ten pixels of the real screen. */
+  --ticks:
+    repeating-linear-gradient(90deg, transparent 0 98px, var(--ink) 98px 100px) 0 0 / 100% 34px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 48.4px, var(--ink) 48.4px 50px) 0 0 / 100% 24px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 8.6px, var(--ink) 8.6px 10px) 0 0 / 100% 14px no-repeat;
+  /* Light on a glass pinhead. It stays above the number. */
+  --shine: radial-gradient(ellipse 30% 17% at 41% 17%, rgb(255 255 255 / 0.9) 0 30%, transparent);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Pattern paper: dots and crosses, the way tailors buy it by the roll. The faint one goes under words. */
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg stroke='%23c3d2ee' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M11 14h6M14 11v6M39 42h6M42 39v6'/%3E%3Cpath d='M42 14h.01M14 42h.01' stroke-width='2.6'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg stroke='%23dae4f5' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M11 14h6M14 11v6M39 42h6M42 39v6'/%3E%3Cpath d='M42 14h.01M14 42h.01' stroke-width='2.6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo.woff2') format('woff2');
+  font-weight: 500 850;
+  font-stretch: 62% 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Atkinson;
+  src: url('/fonts/atkinson.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 24px;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.6 var(--text);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+fieldset,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 70%;
+  line-height: 0.96;
+  letter-spacing: -0.012em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+}
+
+h3 {
+  font: 700 1.25rem/1.3 var(--text);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-color: var(--thread);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--thread);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+h1:focus-visible,
+main:focus-visible {
+  outline: none;
+}
+
+.wrap {
+  padding-inline: var(--edge);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  z-index: 20;
+  left: 12px;
+  top: -80px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 8px;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+.section-head {
+  display: grid;
+  gap: 16px 48px;
+  margin-bottom: clamp(28px, 4vw, 56px);
+}
+
+.section-head p {
+  max-width: 58ch;
+}
+
+@media (min-width: 900px) {
+  .section-head {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+.noscript {
+  padding: 20px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

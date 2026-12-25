@@ -1,0 +1,406 @@
+.report-head {
+  position: relative;
+  padding-block: 12px 40px;
+}
+
+/* The pattern stays on the side where there are no words. */
+.report-head::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--pattern);
+  mask: linear-gradient(90deg, transparent 58%, #000 78%);
+}
+
+@media (max-width: 899px) {
+  .report-head::before {
+    display: none;
+  }
+}
+
+.report-head .wrap {
+  display: grid;
+  gap: 18px;
+}
+
+/* A long address gets smaller letters, so it stays in one piece. */
+.report-head h1 {
+  font-size: clamp(1.75rem, min(max(8vw, 3.5rem), calc((100vw - 2 * var(--edge)) / var(--letters) / 0.47)), 7rem);
+  overflow-wrap: anywhere;
+}
+
+.report-summary {
+  max-width: 52ch;
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  line-height: 1.45;
+}
+
+.report-meta {
+  max-width: 64ch;
+  color: var(--soft);
+}
+
+.report-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+
+/* ---- the page on one side, the list on the other ---- */
+.bench {
+  padding-block: calc(var(--gap) * 0.5) var(--gap);
+}
+
+.bench-grid {
+  display: grid;
+  gap: 36px clamp(28px, 4vw, 72px);
+}
+
+.bench-page {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  align-content: start;
+}
+
+.bench-page .compare {
+  width: 100%;
+  max-width: 400px;
+  height: min(720px, 76vh);
+}
+
+.bench-page .compare[data-view='desktop'] {
+  max-width: none;
+  height: auto;
+  aspect-ratio: 16 / 11;
+}
+
+.turn {
+  padding-bottom: 10px;
+  border-bottom: 3px solid var(--ink);
+  font: 800 1.75rem/1.1 var(--display);
+  font-stretch: 74%;
+}
+
+ol + .turn {
+  margin-top: 44px;
+}
+
+.finding {
+  border-bottom: 2px dotted var(--line);
+}
+
+.finding h4 {
+  margin: 0;
+  font: inherit;
+}
+
+.finding-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+
+.finding-head:hover .finding-title {
+  color: var(--thread);
+}
+
+.state {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.finding-body {
+  display: none;
+  gap: 12px;
+  padding: 2px 0 26px 42px;
+}
+
+.is-open .finding-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--tape);
+}
+
+.values .pair {
+  font-size: 1.625rem;
+}
+
+/* Darker red and blue, to stay readable on the tape. */
+.values .was {
+  color: #a90f1a;
+}
+
+.values .is {
+  color: #1532c4;
+}
+
+.values .thread {
+  stroke: #1532c4;
+}
+
+.values-goal {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 620px) {
+  .bench-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+
+  .bench-page {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
+}
+
+@media (min-width: 620px) and (max-width: 899px) {
+  /* A laptop page needs the whole width here, so the list comes after it. */
+  .bench-grid:has([value='desktop']:checked) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bench-grid:has([value='desktop']:checked) .bench-page {
+    position: static;
+  }
+}
+
+@media (min-width: 900px) {
+  .bench-grid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  }
+
+  /* A laptop page needs more room than a phone page. */
+  .bench-grid:has([value='desktop']:checked) {
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 619px) {
+  .bench-grid,
+  .bench-page {
+    display: contents;
+  }
+
+  .bench-page .switch {
+    margin: 0 auto 6px;
+  }
+
+  .bench-page .squint {
+    margin: 14px 0 40px;
+  }
+
+  /* The page stays in sight while the list goes by. It is as wide as the list, so nothing looks out beside it. */
+  .bench-page .compare {
+    position: sticky;
+    z-index: 3;
+    top: 10px;
+    max-width: none;
+    height: 40vh;
+    min-height: 250px;
+    margin: 0 auto 28px;
+    box-shadow: 0 0 0 1px rgb(27 35 64 / 0.12), 0 0 0 11px var(--paper), 0 22px 30px -8px rgb(27 35 64 / 0.4);
+  }
+
+  .bench-page .compare[data-view='desktop'] {
+    height: auto;
+    min-height: 0;
+  }
+
+  .finding {
+    scroll-margin-top: max(calc(40vh + 24px), 274px);
+  }
+}
+
+@media (max-width: 899px) {
+  .finding-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  .finding-head > :last-child {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+
+  .finding-body {
+    padding-left: 0;
+  }
+}
+
+/* Only for paper. The rules are in print.css. */
+.on-paper {
+  display: none;
+}
+
+/* ---- speed ---- */
+.speed {
+  padding-block: var(--gap);
+  background: var(--chalk) var(--pattern-faint);
+}
+
+.bars {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 48px;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) 3.6em;
+  align-items: center;
+  gap: 14px;
+}
+
+.bar-label {
+  color: var(--ink);
+}
+
+.bar b {
+  font: 800 2rem/1 var(--display);
+  font-stretch: 72%;
+}
+
+.bar-line {
+  height: 38px;
+  border-radius: 6px;
+  background: rgb(27 35 64 / 0.08);
+}
+
+.bar-fill {
+  display: block;
+  min-width: 6px;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.bar.was .bar-fill {
+  background: var(--pin);
+}
+
+.bar.is .bar-fill {
+  background: var(--thread);
+}
+
+.good {
+  padding-top: var(--gap);
+}
+
+.good-list {
+  display: grid;
+  gap: 16px 48px;
+}
+
+.good-list li {
+  position: relative;
+  padding-left: 40px;
+}
+
+/* A stitched tick. */
+.good-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 11px;
+  height: 18px;
+  border: solid var(--thread);
+  border-width: 0 3px 3px 0;
+  rotate: 40deg;
+}
+
+@media (min-width: 720px) {
+  .good-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.takeaway {
+  padding-block: var(--gap);
+}
+
+.takes {
+  display: grid;
+  gap: 40px clamp(28px, 4vw, 64px);
+  margin-bottom: 32px;
+}
+
+.take {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding-top: 18px;
+  border-top: 3px solid var(--ink);
+}
+
+.take .row {
+  margin-top: 8px;
+}
+
+@media (min-width: 860px) {
+  .takes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* New browsers can sew along the gaps of a grid, so the boxes need no edges of their own. */
+@supports (row-rule: 1px dashed red) {
+  .takes {
+    row-gap: 60px;
+    column-rule: 2.5px dashed var(--line);
+    row-rule: 2.5px dashed var(--thread);
+  }
+
+  .take {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.film-room video {
+  width: auto;
+  height: auto;
+  max-width: min(92vw, 520px);
+  max-height: 78svh;
+  border-radius: 14px;
+  background: var(--tape);
+  box-shadow: 0 20px 50px -14px rgb(60 40 0 / 0.55);
+}
+
+.next {
+  padding-bottom: var(--gap);
+}
+
+.next .ask-trouble {
+  padding-inline: 0;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: var(--gap);
+}

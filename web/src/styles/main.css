@@ -1,0 +1,5 @@
+@layer base, parts, views, paper;
+@import './base.css' layer(base);
+@import './parts.css' layer(parts);
+@import './table.css' layer(views);
+@import './home.css' layer(views);

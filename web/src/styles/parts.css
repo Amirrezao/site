@@ -1,0 +1,975 @@
+/* ---- the header: the name is a woven label, sewn on at both ends ---- */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 32px;
+  padding: 14px var(--edge);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.label {
+  position: relative;
+  padding: 7px 21px 8px;
+  background: var(--thread);
+  color: #fff;
+  font: 800 1.375rem/1 var(--display);
+  font-stretch: 84%;
+  border-radius: 3px;
+}
+
+.label::before,
+.label::after {
+  content: '';
+  position: absolute;
+  inset-block: 5px;
+  width: 4px;
+  background: repeating-linear-gradient(#fff 0 3px, transparent 3px 6px);
+  opacity: 0.85;
+}
+
+.label::before {
+  left: 6px;
+}
+
+.label::after {
+  right: 6px;
+}
+
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration-color: transparent;
+}
+
+.top-nav a:hover {
+  text-decoration-color: var(--thread);
+}
+
+/* On a phone the start of the page is the menu. The same links are at the end. */
+@media (max-width: 719px) {
+  .top-nav {
+    display: none;
+  }
+}
+
+/* ---- buttons, switches and rows ---- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 10px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s;
+}
+
+.button:hover {
+  background: var(--thread);
+  border-color: var(--thread);
+}
+
+.button.quiet {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button.quiet:hover {
+  border-color: var(--thread);
+  color: var(--thread);
+}
+
+.button:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  background: var(--chalk);
+  border-radius: 14px;
+}
+
+.switch label {
+  position: relative;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 18px;
+  border-radius: 10px;
+}
+
+@media (max-width: 480px) {
+  .switch {
+    gap: 2px;
+    font-size: 1rem;
+  }
+
+  .switch span {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 379px) {
+  .switch {
+    font-size: 0.9375rem;
+  }
+
+  .switch span {
+    padding-inline: 9px;
+  }
+}
+
+.switch input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.switch input:focus-visible + span {
+  outline: 3px solid var(--thread);
+  outline-offset: 2px;
+}
+
+/* ---- pins ---- */
+.pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pin {
+  --head: var(--pin);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pin::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 25px;
+  width: 2px;
+  height: 17px;
+  background: linear-gradient(#8f9bb5, #5d6984);
+  rotate: 24deg;
+  transform-origin: 50% 0;
+}
+
+.pin span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2em;
+  height: 2em;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--shine), var(--head);
+  box-shadow: 0 0 0 1.5px #fff, -3px 8px 7px rgb(27 35 64 / 0.32);
+  color: #fff;
+  font: 700 0.8125rem/1 var(--text);
+  transition: scale 0.2s var(--out), background-color 0.2s;
+}
+
+.pin.mended {
+  --head: var(--thread);
+}
+
+/* An opinion is only drawn on the page, with chalk. */
+.pin.chalked::before {
+  display: none;
+}
+
+.pin.chalked span {
+  border: 2px solid #fff;
+  background: rgb(26 36 69 / 0.92);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+
+.pin:hover span,
+.pin[data-on] span {
+  scale: 1.22;
+}
+
+.pin[data-on] {
+  z-index: 2;
+}
+
+.dot {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background: var(--pin);
+  color: #fff;
+  font: 700 0.875rem/1 var(--text);
+}
+
+.dot.fixed {
+  background: var(--thread);
+}
+
+.dot.better {
+  background: linear-gradient(90deg, var(--thread) 50%, var(--pin) 50%);
+}
+
+.thread {
+  flex: none;
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 800 1.375rem/1.1 var(--display);
+  font-stretch: 72%;
+  white-space: nowrap;
+}
+
+.was {
+  color: var(--pin);
+}
+
+.is {
+  color: var(--thread);
+}
+
+.pair .is {
+  font-weight: inherit;
+}
+
+/* ---- before and after ---- */
+.compare {
+  --at: 50%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--chalk);
+  box-shadow: 0 0 0 1px rgb(27 35 64 / 0.12), 0 22px 44px -18px rgb(27 35 64 / 0.45);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.compare .frame {
+  height: 100%;
+  overflow: hidden;
+}
+
+.compare.scrolls .frame {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+  overscroll-behavior: contain;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+}
+
+.sheet > img {
+  width: 100%;
+  pointer-events: none;
+}
+
+.sheet > .after {
+  position: absolute;
+  inset: 0 0 auto;
+  clip-path: inset(0 0 0 var(--at));
+  translate: 0 var(--shift, 0);
+}
+
+.split {
+  position: absolute;
+  inset-block: 0;
+  left: var(--at);
+  width: 0;
+  border-left: 3px dashed var(--thread);
+  margin-left: -1.5px;
+  pointer-events: none;
+}
+
+/* The handle is a button, the kind you sew on, held by a cross of blue thread. */
+.knob {
+  position: absolute;
+  left: -1.5px;
+  top: 66%;
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+  border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Ccircle cx='28' cy='28' r='28' fill='%23fff'/%3E%3Ccircle cx='28' cy='28' r='20.5' fill='%23f1f5fc' stroke='%23c6d2e6' stroke-width='1.5'/%3E%3Cg fill='%231b2340'%3E%3Ccircle cx='21.5' cy='21.5' r='3.6'/%3E%3Ccircle cx='34.5' cy='21.5' r='3.6'/%3E%3Ccircle cx='21.5' cy='34.5' r='3.6'/%3E%3Ccircle cx='34.5' cy='34.5' r='3.6'/%3E%3C/g%3E%3Cpath d='m21.5 21.5 13 13m0-13-13 13' stroke='%232447f0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  box-shadow: 0 0 0 1px rgb(27 35 64 / 0.14), 0 5px 14px rgb(27 35 64 / 0.42);
+}
+
+.side {
+  position: absolute;
+  bottom: 12px;
+  padding: 3px 11px 4px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.side.before {
+  left: 12px;
+  background: var(--pin);
+}
+
+.side.after {
+  right: 12px;
+  background: var(--thread);
+}
+
+.compare input[type='range'] {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.compare:has(input:focus-visible) {
+  outline: 3px solid var(--thread);
+  outline-offset: 4px;
+}
+
+/* Each version has its own outline, and the split decides which one shows. */
+.half {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.half.before {
+  clip-path: inset(0 calc(100% - var(--at)) 0 0);
+}
+
+.half.after {
+  clip-path: inset(-999px 0 -999px var(--at));
+  translate: 0 var(--shift, 0);
+}
+
+.outline {
+  position: absolute;
+  border: 3px dashed var(--pin);
+  border-radius: 8px;
+  background: rgb(255 210 31 / 0.16);
+}
+
+.half.after .outline {
+  border-color: var(--thread);
+  background: rgb(36 71 240 / 0.12);
+}
+
+/* ---- the score on a tape ---- */
+.score {
+  container: score / inline-size;
+  position: relative;
+  padding-top: 62px;
+}
+
+.score-tape {
+  position: relative;
+  height: 74px;
+  background: linear-gradient(var(--tape-edge) 0 2px, transparent 2px calc(100% - 2px), var(--tape-edge) calc(100% - 2px)), var(--tape);
+  border-radius: 4px 12px 12px 4px;
+}
+
+/* The metal end of the tape. */
+.score-tape::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 12px;
+  background: linear-gradient(90deg, #aab4c8, #e9edf4 45%, #98a3ba);
+  border-radius: 4px 0 0 4px;
+}
+
+.score-ticks {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 34px;
+}
+
+.score-ticks path {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.score-numbers span {
+  position: absolute;
+  top: 10px;
+  translate: -50% 0;
+  font: 750 1.375rem/1 var(--display);
+  font-stretch: 66%;
+}
+
+.flag {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  width: 0;
+}
+
+.flag-head {
+  position: absolute;
+  left: -14px;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--shine), var(--pin);
+  box-shadow: 0 0 0 2px #fff, -3px 8px 7px rgb(27 35 64 / 0.3);
+}
+
+.flag::before {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  top: 24px;
+  width: 3px;
+  height: 94px;
+  background: linear-gradient(#8f9bb5, #4a5573);
+}
+
+.score-words {
+  display: grid;
+  grid-template-columns: var(--cut) minmax(0, 1fr);
+  column-gap: 8px;
+  min-height: 62px;
+  padding-top: 4px;
+  line-height: 1.3;
+}
+
+.score-words span {
+  display: inline-block;
+}
+
+.score-words .before {
+  margin-inline-start: var(--in, 0);
+}
+
+.score-words .after {
+  margin-inline-end: var(--in, 0);
+}
+
+.score-words.tight {
+  grid-template-columns: 1fr auto;
+  column-gap: 18px;
+}
+
+.score-words.tight > p {
+  margin: 0;
+}
+
+@container score (max-width: 699px) {
+  .score-words.close {
+    grid-template-columns: 1fr auto;
+    column-gap: 18px;
+  }
+
+  .score-words.close > p {
+    margin: 0;
+  }
+}
+
+.score-words b {
+  font: 800 1.75rem/1 var(--display);
+  font-stretch: 72%;
+}
+
+.score-words .before b {
+  color: var(--pin);
+}
+
+.score-words .after b {
+  color: var(--thread);
+}
+
+.flag.after .flag-head {
+  background: var(--shine), var(--thread);
+}
+
+/* ---- tables like a size chart ---- */
+.chart {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.chart th,
+.chart td {
+  padding: 15px 20px 15px 0;
+  border-bottom: 2px dotted var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.chart thead th {
+  border-bottom: 3px solid var(--ink);
+}
+
+.chart tbody th {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.chart-more {
+  display: block;
+  font-weight: 400;
+}
+
+.chart :is(.was, .is) {
+  font: 800 1.375rem/1.35 var(--display);
+  font-stretch: 72%;
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+/* ---- code ---- */
+.code summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.code pre {
+  max-height: 360px;
+  margin: 8px 0 14px;
+  padding: 18px 20px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #eaf0ff;
+  font: 0.9375rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  tab-size: 2;
+}
+
+/* ---- the review as it happens ---- */
+.fitting {
+  display: grid;
+  gap: 28px clamp(28px, 5vw, 80px);
+}
+
+.fit-stage {
+  --tape-width: 58px;
+  position: relative;
+  height: min(640px, 78vh);
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--chalk) var(--pattern);
+}
+
+.fit-frame {
+  --top: 0px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--tape-width) minmax(0, 390px);
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fit-tape {
+  grid-area: 1 / 1;
+  position: relative;
+  translate: 0 var(--top);
+  background:
+    linear-gradient(var(--ink), var(--ink)) right top / 1px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(var(--tick, 10px) * 10 - 1.6px), var(--ink) 0 calc(var(--tick, 10px) * 10)) right top / 26px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(var(--tick, 10px) - 1.2px), var(--ink) 0 var(--tick, 10px)) right top / 11px 100% no-repeat,
+    var(--tape);
+  clip-path: inset(0 0 100% 0);
+}
+
+.fit-tape span {
+  position: absolute;
+  left: 8px;
+  translate: 0 -100%;
+  font: 750 1.125rem/1.1 var(--display);
+  font-stretch: 66%;
+}
+
+.fit-sheet {
+  --done: 0%;
+  grid-area: 1 / 2;
+  z-index: 1;
+  position: relative;
+  align-self: start;
+  translate: 0 var(--top);
+  clip-path: inset(0 0 100% 0);
+}
+
+.has-page .fit-sheet,
+.has-page .fit-tape {
+  clip-path: inset(0);
+  transition: clip-path 0.9s var(--out);
+}
+
+.fit-sheet img {
+  width: 100%;
+}
+
+.fit-sheet .fit-after {
+  position: absolute;
+  inset: 0 0 auto;
+  clip-path: inset(0 0 calc(100% - var(--done)) 0);
+}
+
+.fit-piece {
+  grid-area: 1 / 2;
+  width: 100%;
+  margin-top: 28px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: opacity 0.3s;
+}
+
+.fit-piece .chalk {
+  stroke: #a9bbdb;
+  stroke-dasharray: 9 8;
+}
+
+.fit-piece .running {
+  stroke: var(--thread);
+  stroke-width: 4;
+  stroke-dasharray: 7 93;
+  opacity: 0;
+}
+
+[data-scene]:not(.has-page) .running {
+  opacity: 1;
+  animation: running 3.4s linear infinite;
+}
+
+@keyframes running {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.has-page .fit-piece {
+  opacity: 0;
+}
+
+.fit-stage .button {
+  position: absolute;
+  z-index: 3;
+  right: 14px;
+  bottom: 14px;
+  min-height: 44px;
+  padding: 6px 18px;
+}
+
+.fit-line {
+  z-index: 2;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  height: 0;
+  border-top: 3px solid var(--pin);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.is-reading .fit-line {
+  opacity: 1;
+}
+
+.is-mending .fit-line {
+  border-top: 4px dashed var(--thread);
+  opacity: 1;
+}
+
+.fit-sheet .pin {
+  pointer-events: none;
+}
+
+.pin.drop span {
+  animation: drop 0.36s var(--out) both;
+}
+
+.pin.drop::before {
+  animation: needle 0.36s 0.12s var(--out) both;
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-46px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes needle {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.fit-side {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.fit-now {
+  font: 800 clamp(2rem, 3.6vw, 3rem) / 1 var(--display);
+  font-stretch: 72%;
+}
+
+.fit-text {
+  min-height: 3.2em;
+  max-width: 46ch;
+}
+
+.fit-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 9px;
+  border-bottom: 2px dotted var(--line);
+  animation: arrive 0.3s var(--out) both;
+}
+
+.fit-rows .blank {
+  min-height: 49px;
+  animation: none;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+.fit-title {
+  flex: 1;
+  line-height: 1.35;
+}
+
+.fit-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-repaired .dot {
+  background: var(--thread);
+}
+
+.fit-foot:empty {
+  display: none;
+}
+
+/* Room for the whole story, so nothing below moves while it plays. */
+.fit-side {
+  min-height: 900px;
+}
+
+/* On a tablet the page and its numbers still fit next to each other. */
+@media (min-width: 620px) and (max-width: 899px) {
+  .fitting {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .fit-stage {
+    --tape-width: 50px;
+    position: sticky;
+    top: 20px;
+    height: min(700px, 80vh);
+  }
+
+  .fit-side {
+    min-height: 860px;
+  }
+
+  .fit-title {
+    flex: 1 1 60%;
+  }
+
+  .fit-value {
+    flex: 1 0 100%;
+    padding-left: 42px;
+  }
+
+  .fit-value:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .fitting {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .fit-stage {
+    height: min(760px, 86vh);
+  }
+
+  .fit-side {
+    min-height: 780px;
+  }
+}
+
+@media (max-width: 480px) {
+  .fit-stage {
+    --tape-width: 44px;
+    height: 500px;
+  }
+
+  .fit-tape span {
+    left: 4px;
+    font-size: 0.875rem;
+  }
+
+  .fit-rows li {
+    font-size: 1rem;
+  }
+}
+
+/* A slider that is a measuring tape with a pin in it. */
+.tape-range {
+  appearance: none;
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  background: none;
+  cursor: grab;
+}
+
+.tape-range:active {
+  cursor: grabbing;
+}
+
+.tape-range::-webkit-slider-runnable-track {
+  height: 34px;
+  margin-top: 16px;
+  border-radius: 3px 8px 8px 3px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc((100% - 28px) / 20 - 1.5px), var(--ink) calc((100% - 28px) / 20 - 1.5px) calc((100% - 28px) / 20)) 14px 100% / calc(100% - 28px) 11px no-repeat,
+    var(--tape);
+}
+
+.tape-range::-moz-range-track {
+  height: 34px;
+  border-radius: 3px 8px 8px 3px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc((100% - 28px) / 20 - 1.5px), var(--ink) calc((100% - 28px) / 20 - 1.5px) calc((100% - 28px) / 20)) 14px 100% / calc(100% - 28px) 11px no-repeat,
+    var(--tape);
+}
+
+.tape-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 48px;
+  margin-top: -16px;
+  border: 0;
+  background:
+    var(--shine) 0 0 / 28px 28px no-repeat,
+    radial-gradient(circle at 50% 14px, var(--pin) 0 12px, #fff 12.5px 13.6px, transparent 14px) 0 0 / 28px 28px no-repeat,
+    linear-gradient(90deg, transparent 12.5px, #6b7694 12.5px 15.5px, transparent 15.5px) 0 26px / 28px 22px no-repeat;
+}
+
+.tape-range::-moz-range-thumb {
+  width: 28px;
+  height: 48px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 14px, var(--pin) 0 12px, #fff 12.5px 13.6px, transparent 14px) 0 0 / 28px 28px no-repeat,
+    linear-gradient(90deg, transparent 12.5px, #6b7694 12.5px 15.5px, transparent 15.5px) 0 26px / 28px 22px no-repeat;
+}
+
+.tape-range:focus-visible {
+  outline: 3px solid var(--thread);
+  outline-offset: 2px;
+  border-radius: 8px;
+}

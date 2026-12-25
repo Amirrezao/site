@@ -1,0 +1,755 @@
+/* ---- the cutting table: a live page printed on cloth ---- */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+  overflow: clip;
+  background:
+    radial-gradient(120% 90% at 18% 8%, rgb(255 238 140 / 0.75), transparent 60%),
+    radial-gradient(90% 80% at 96% 100%, rgb(222 158 0 / 0.42), transparent 62%),
+    var(--tape);
+  isolation: isolate;
+}
+
+.hero-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.hero-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34px;
+  background: var(--ticks);
+}
+
+.ruler {
+  position: relative;
+  height: 60px;
+  overflow: hidden;
+}
+
+.ruler span {
+  position: absolute;
+  top: 18px;
+  translate: calc(-100% - 7px) 0;
+  font: 750 1.75rem/1 var(--display);
+  font-stretch: 66%;
+}
+
+.hero-words,
+.hero-own,
+.hero-table {
+  grid-column: 2;
+}
+
+.hero-words {
+  padding-top: 88px;
+}
+
+.hero h1 {
+  font-size: clamp(2.625rem, 12.2vw, 5rem);
+  line-height: 0.92;
+}
+
+.hero h1 span {
+  display: block;
+}
+
+.lead {
+  max-width: 40ch;
+  margin-top: 20px;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  line-height: 1.48;
+}
+
+/* On a phone the switches are below the shop, so the first screen gets one button for all of them. */
+.hero-go {
+  margin-top: 18px;
+}
+
+@media (min-width: 700px) {
+  .hero-go {
+    display: none;
+  }
+}
+
+.hero-table {
+  --wide: min(76vw, 340px);
+  margin-top: 34px;
+}
+
+/* The sheet is a photograph of blank cotton. The page above it is live and only tints it. */
+.cloth {
+  position: relative;
+  width: var(--wide);
+  aspect-ratio: 360 / 600;
+  margin-inline: auto;
+}
+
+.cloth-sheet,
+.cloth-fold {
+  position: absolute;
+  left: -15.278%;
+  top: -9.167%;
+  width: 130.556%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 470 / 710;
+  pointer-events: none;
+}
+
+.cloth-fold {
+  background: url('/table/pulled.webp') 0 0 / 100% 100%;
+  opacity: 0;
+  mask-image: radial-gradient(circle calc(190px * var(--k, 1)) at var(--x) var(--y), #000 30%, transparent 96%);
+  transition: opacity 0.5s 0.1s;
+}
+
+.cloth-fold.is-pulled {
+  opacity: 1;
+  transition: opacity 0.12s;
+}
+
+.cloth-page {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 360px;
+  height: 600px;
+  border: 0;
+  scale: var(--k, 0.9);
+  transform-origin: 0 0;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.is-open .cloth-page {
+  opacity: 1;
+}
+
+/* The same cloth, drawn live. The page is a child of the canvas, so it can still be read and tapped. */
+.cloth-live {
+  position: absolute;
+  left: -15.278%;
+  top: -9.167%;
+  width: 130.556%;
+  height: auto;
+  aspect-ratio: 470 / 710;
+  opacity: 0;
+}
+
+.is-living .cloth-live {
+  opacity: 1;
+}
+
+.is-living .cloth-sheet,
+.is-living .cloth-fold {
+  visibility: hidden;
+}
+
+.cloth-live .cloth-page {
+  position: static;
+  scale: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+  transition: none;
+}
+
+.cloth-work,
+.cloth-marks {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cloth-marks {
+  inset: 0;
+}
+
+/* The call button on its way down. */
+.cloth-patch {
+  position: absolute;
+  left: calc(var(--x) * var(--k) * 1px);
+  top: calc(var(--y) * var(--k) * 1px);
+  width: calc(var(--w) * var(--k) * 1px);
+  height: calc(var(--h) * var(--k) * 1px);
+  display: grid;
+  place-items: center;
+  border-radius: calc(6px * var(--k));
+  background: #f3dfe5;
+  box-shadow: 2px 5px 9px rgb(42 28 6 / 0.3);
+  color: #7d1637;
+  font: 700 calc(17px * var(--k)) / 1 var(--text);
+  transform-origin: 6% 10%;
+}
+
+.cloth-patch.was-sewn {
+  background: #7d1637;
+  color: #fff;
+}
+
+.is-won {
+  animation: tug 0.6s var(--out);
+}
+
+@keyframes tug {
+  20% { transform: translate(-7px, 2px) rotate(-0.7deg); }
+  45% { transform: translate(6px, -2px) rotate(0.6deg); }
+  70% { transform: translate(-3px, 1px) rotate(-0.25deg); }
+}
+
+/* A pin and the value it was put there for. */
+.stuck {
+  position: absolute;
+  left: calc(var(--x) * var(--k) * 1px);
+  top: calc(var(--y) * var(--k) * 1px);
+}
+
+.stuck img {
+  position: absolute;
+  left: calc(-30px * var(--k));
+  top: calc(-59px * var(--k));
+  width: calc(140px * var(--k));
+  max-width: none;
+  height: auto;
+}
+
+.stuck-pin {
+  animation: stick 0.26s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+}
+
+.stuck-shade {
+  animation: stick-shade 0.26s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+}
+
+@keyframes stick {
+  from { translate: 34px -58px; scale: 1.35; opacity: 0; }
+  30% { opacity: 1; }
+}
+
+@keyframes stick-shade {
+  from { translate: 74px 34px; scale: 1.5; opacity: 0; }
+}
+
+.stuck.is-out .stuck-pin {
+  translate: 26px -46px;
+  scale: 1.3;
+  opacity: 0;
+  transition: translate 0.3s 0.1s, scale 0.3s 0.1s, opacity 0.2s 0.2s;
+}
+
+.stuck.is-out .stuck-shade {
+  opacity: 0;
+  transition: opacity 0.2s 0.1s;
+}
+
+/* A snippet of the tape with the measured value on it. */
+.reading {
+  position: absolute;
+  right: calc(20px * var(--k));
+  bottom: calc(100% + 8px * var(--k));
+  padding: 9px 11px 5px;
+  border-radius: 3px;
+  background: linear-gradient(var(--ink), var(--ink)) 0 0 / 0 0, repeating-linear-gradient(90deg, var(--ink) 0 1.4px, transparent 1.4px 7px) 5px 0 / calc(100% - 9px) 6px no-repeat, var(--tape);
+  box-shadow: 1px 2px 0 rgb(120 80 0 / 0.5), 3px 6px 9px rgb(60 40 0 / 0.32);
+  color: #a50f1c;
+  font: 800 1.375rem/1 var(--display);
+  font-stretch: 72%;
+  white-space: nowrap;
+  rotate: -2.5deg;
+  animation: snip 0.24s 0.22s var(--out) backwards;
+}
+
+.is-mended .reading {
+  color: #1733c4;
+}
+
+.stuck.is-out .reading {
+  opacity: 0;
+  transition: opacity 0.35s 0.75s;
+}
+
+@keyframes snip {
+  from { scale: 0.2 1; opacity: 0; }
+}
+
+/* What a screen reader would say for the field, in its own bubble. */
+.says .reading {
+  padding: 9px 13px;
+  border-radius: 14px 14px 3px 14px;
+  background: var(--ink);
+  color: #ffc4c9;
+  font: 700 1rem/1.1 var(--text);
+  rotate: 0deg;
+}
+
+.says .reading::before {
+  content: '“';
+}
+
+.says .reading::after {
+  content: '”';
+}
+
+.says.is-mended .reading {
+  color: #c9d5ff;
+}
+
+/* ---- the switches: a shirt button in a buttonhole ---- */
+.play {
+  margin-top: 30px;
+}
+
+.breakers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.breaker {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.42);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.breaker:has(:focus-visible) {
+  outline: 3px solid var(--thread);
+  outline-offset: 2px;
+}
+
+.breaker-name {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.breaker-value {
+  grid-column: 2;
+  font: 750 1.25rem/1.15 var(--display);
+  font-stretch: 74%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name of a field can be longer than any number. */
+.breaker-value.is-long {
+  font-size: 1.1875rem;
+  font-stretch: 62%;
+}
+
+@media (max-width: 699px) {
+  /* Two in a row, until larger letters need the whole width. */
+  .breakers {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .breaker {
+    flex: 1 1 calc(50% - 4px);
+    grid-template-columns: auto 1fr;
+  }
+
+  .breaker-value {
+    overflow: visible;
+  }
+
+  .breaker-value.is-long {
+    font-size: 1.0625rem;
+    line-height: 1.05;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 350px) {
+  .breaker {
+    flex-basis: 100%;
+  }
+}
+
+/* An odd one at the end gets the whole width. */
+.breaker:nth-last-child(1 of .breaker):nth-child(odd of .breaker) {
+  grid-column: 1 / -1;
+}
+
+.breaker[data-state='broken'] .breaker-value,
+.breaker[data-state='mending'] .breaker-value {
+  color: #a50f1c;
+}
+
+.breaker[data-state='mended'] .breaker-value {
+  color: #1733c4;
+}
+
+.switch-knob {
+  grid-row: 1 / 3;
+  margin: 0;
+  accent-color: var(--pin);
+}
+
+@supports not (-webkit-touch-callout: none) {
+  .switch-knob {
+    appearance: none;
+    position: relative;
+    width: 54px;
+    height: 30px;
+    border-radius: 15px;
+    background: var(--ink);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5), 0 0 0 2px var(--tape), 0 0 0 3.5px var(--ink);
+    outline: none;
+    cursor: pointer;
+    transition: background-color 0.16s;
+  }
+
+  .switch-knob::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 37% 37%, var(--ink) 0 1.8px, transparent 2.3px),
+      radial-gradient(circle at 63% 37%, var(--ink) 0 1.8px, transparent 2.3px),
+      radial-gradient(circle at 37% 63%, var(--ink) 0 1.8px, transparent 2.3px),
+      radial-gradient(circle at 63% 63%, var(--ink) 0 1.8px, transparent 2.3px),
+      radial-gradient(circle at 50% 50%, #fff 0 8px, #cfd6e6 8.6px 9.4px, #fff 10px);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.5);
+    transition: translate 0.16s var(--out);
+  }
+
+  .switch-knob:checked {
+    background: var(--pin);
+  }
+
+  .switch-knob:checked::before {
+    translate: 24px 0;
+  }
+}
+
+.play-head {
+  margin-bottom: 16px;
+}
+
+.play-goal {
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.play-note {
+  min-height: 3em;
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.play-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.play-sound {
+  min-height: 44px;
+  padding: 0 14px 0 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  position: relative;
+  cursor: pointer;
+}
+
+.play-sound::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L13 19V5L7.500 9.5Z' fill='%23000'/%3E%3Cpath d='m17 9.500 5 5m0-5-5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.play-sound[aria-pressed='true']::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L13 19V5L7.500 9.5Z' fill='%23000'/%3E%3Cpath d='M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11'/%3E%3C/svg%3E");
+}
+
+.hero-own {
+  padding-bottom: 56px;
+}
+
+.prop {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+
+.prop-tape,
+.cloth-spool {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .hero-table {
+    --wide: 380px;
+    display: grid;
+    grid-template-columns: auto minmax(210px, 240px);
+    justify-content: center;
+    align-items: start;
+    gap: 0 34px;
+  }
+
+  .cloth {
+    margin: 0;
+  }
+
+  .play {
+    position: relative;
+    margin: 0;
+    height: calc(var(--wide) / 0.6);
+  }
+
+  .breakers {
+    display: block;
+  }
+
+  /* Every switch sits beside the part of the shop it breaks. */
+  .breaker {
+    position: absolute;
+    top: var(--at);
+    left: 0;
+    right: 0;
+    translate: 0 -50%;
+  }
+
+  .breaker::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: 26px;
+    border-top: 2px dashed var(--ink);
+    opacity: 0.7;
+  }
+
+  .play-head {
+    margin: 0;
+  }
+
+  .play-foot {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .hero {
+    grid-template-columns: var(--edge) minmax(0, 1fr) auto var(--edge);
+    grid-template-rows: auto 1fr;
+    min-height: min(900px, calc(100svh - 72px));
+    padding-bottom: 60px;
+  }
+
+  .hero-words {
+    grid-row: 1;
+    padding-top: 118px;
+    padding-right: 40px;
+  }
+
+  .hero h1 {
+    font-size: clamp(3.75rem, 6.5vw, 6.125rem);
+  }
+
+  /* The needle waits between these buttons and the cloth. */
+  .hero-own {
+    grid-row: 2;
+    padding: 0 72px 150px 0;
+  }
+
+  .ask-shops .button {
+    padding-inline: 19px;
+  }
+
+  .hero-table {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    margin-top: 92px;
+  }
+
+  .hero-table {
+    --wide: clamp(330px, calc((100svh - 220px) * 0.6), min(440px, 33vw));
+  }
+
+  .prop-tape {
+    display: block;
+    width: 700px;
+    left: calc(var(--edge) - 190px);
+    bottom: -14px;
+  }
+
+  .cloth-spool {
+    display: block;
+    position: absolute;
+    left: -58%;
+    top: 91%;
+    width: 52%;
+    max-width: none;
+    height: auto;
+  }
+}
+
+@media (min-width: 1700px) {
+  .hero-table {
+    --wide: clamp(330px, calc((100svh - 220px) * 0.6), 520px);
+  }
+}
+
+/* Where the words need more room, the spool lies further down. */
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .cloth-spool {
+    left: -46%;
+    top: 104%;
+  }
+
+  .hero {
+    padding-bottom: 150px;
+  }
+}
+
+/* ---- the ticket ---- */
+.ticket-room {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 12px 12px 28px;
+  background: transparent;
+  color: var(--ink);
+  overflow: auto;
+}
+
+.ticket-room[open] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+}
+
+.ticket-room::backdrop {
+  background: rgb(255 210 31 / 0.93);
+}
+
+.ticket {
+  position: relative;
+  width: min(94vw, 440px, 52svh);
+  aspect-ratio: 740 / 1260;
+  background: url('/table/ticket.webp') center / 100% 100% no-repeat;
+  container-type: inline-size;
+  animation: hang 0.5s var(--out);
+}
+
+@keyframes hang {
+  from { transform: translateY(-34px) rotate(-5deg); opacity: 0; }
+}
+
+.ticket-words {
+  position: absolute;
+  inset: 34.5% 17% 7% 12%;
+  font-size: 4.1cqw;
+  line-height: 1.4;
+}
+
+.ticket h2 {
+  font-size: 10cqw;
+  outline: none;
+}
+
+.ticket-shop {
+  margin-top: 1.6cqw;
+}
+
+.ticket ul {
+  margin: 3cqw 0 3.4cqw;
+  border-bottom: 2px dotted var(--line);
+}
+
+.ticket li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 1.5cqw;
+  border-top: 2px dotted var(--line);
+}
+
+.ticket .pair {
+  font-size: 5.2cqw;
+}
+
+.ticket-end {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+
+.ticket-end > div {
+  min-width: 0;
+}
+
+.ticket-end svg {
+  flex: none;
+  width: 23.5cqw;
+  fill: var(--ink);
+}
+
+.ticket-foot {
+  margin-top: 1.4cqw;
+  font-weight: 700;
+}
+
+.ticket-stamp {
+  position: absolute;
+  right: 13%;
+  top: 35.5%;
+  padding: 1.4cqw 2.8cqw;
+  border: 3px solid var(--thread);
+  border-radius: 10px;
+  color: var(--thread);
+  font: 800 4.8cqw/0.95 var(--display);
+  font-stretch: 72%;
+  text-align: center;
+  rotate: -11deg;
+  opacity: 0.86;
+}
+
+.ticket-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
