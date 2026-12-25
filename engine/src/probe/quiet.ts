@@ -1,0 +1,77 @@
+import { fold, viewWidth, zoom } from './dom';
+
+/** Consent banners hide the page they sit on, so they are set aside before looking at it. */
+export function setAsideBanners(): number {
+  const about = /cookie|consent|gdpr|privacy|datenschutz|confidentialit|privacidad|usercentrics|onetrust|sp_message/i;
+  const least = viewWidth() * fold() * 0.06;
+  let hidden = 0;
+  const hide = (el: HTMLElement): void => {
+    el.style.setProperty('display', 'none', 'important');
+    hidden++;
+  };
+  for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+    // Some banners live in a small world of their own, where the page cannot see their words.
+    if (el.shadowRoot && about.test(`${el.id} ${el.tagName} ${(el.shadowRoot.textContent ?? '').slice(0, 3000)}`)) {
+      hide(el);
+      continue;
+    }
+    if (!/^(DIV|SECTION|ASIDE|DIALOG|FORM|IFRAME)$/.test(el.tagName)) continue;
+    const style = getComputedStyle(el);
+    if (style.position !== 'fixed' && style.position !== 'sticky') continue;
+    const box = el.getBoundingClientRect();
+    if (box.width * box.height < least) continue;
+    const named = about.test(`${el.id} ${el.className} ${el.title} ${el instanceof HTMLIFrameElement ? el.src : ''}`);
+    if (named || about.test((el.innerText || '').slice(0, 600))) hide(el);
+  }
+  if (hidden) {
+    for (const el of [document.documentElement, document.body]) {
+      if (/hidden|clip/.test(getComputedStyle(el).overflowY)) el.style.setProperty('overflow', 'visible', 'important');
+    }
+  }
+  return hidden;
+}
+
+/** Laptops ignore the viewport line, so it may not hold the page at the width of a phone. */
+export function asLaptop(): void {
+  let line = document.head.querySelector('meta[name="viewport"]');
+  if (!line) {
+    line = document.createElement('meta');
+    line.setAttribute('name', 'viewport');
+    document.head.append(line);
+  }
+  line.setAttribute('content', 'width=device-width, initial-scale=1');
+}
+
+const HIDE = 'site-hide-words';
+
+/** Makes chosen words transparent for one screenshot, so what is painted behind them can be read. */
+export function hideWords(paths: string[]): void {
+  const style = document.createElement('style');
+  style.id = HIDE;
+  style.textContent = `[data-${HIDE}], [data-${HIDE}] * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; }`;
+  document.head.append(style);
+  for (const path of paths) document.querySelector(path)?.setAttribute(`data-${HIDE}`, '');
+}
+
+export function showWords(): void {
+  document.getElementById(HIDE)?.remove();
+  for (const el of document.querySelectorAll(`[data-${HIDE}]`)) el.removeAttribute(`data-${HIDE}`);
+}
+
+/** Scrolls through the page once, so pictures and sections that wait for the visitor appear. */
+export async function wake(depth: number): Promise<number> {
+  const limit = depth / zoom();
+  const height = Math.min(limit, document.documentElement.scrollHeight);
+  for (let y = 0; y < height; y += fold() * 0.8) {
+    scrollTo(0, y);
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  scrollTo(0, 0);
+  const waiting = [...document.images].filter((i) => !i.complete && i.getBoundingClientRect().top < limit);
+  await Promise.race([
+    Promise.all(waiting.map((i) => i.decode().catch(() => undefined))),
+    new Promise((r) => setTimeout(r, 2500)),
+  ]);
+  await new Promise((r) => setTimeout(r, 250));
+  return document.documentElement.scrollHeight;
+}

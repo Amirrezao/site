@@ -1,0 +1,13 @@
+{
+  "name": "@site/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/puppeteer": "3.0.0",
+    "@site/engine": "1.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1"
+  }
+}

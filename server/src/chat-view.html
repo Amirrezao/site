@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A review of a web page</title>
+<style>
+@font-face { font-family: Archivo; src: url('{{home}}fonts/archivo.woff2') format('woff2'); font-weight: 500 850; font-stretch: 62% 100%; font-display: swap; }
+@font-face { font-family: Atkinson; src: url('{{home}}fonts/atkinson.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+:root { --paper: #fff; --ink: #1b2340; --soft: #4c5574; --line: #c3cde2; --pin: #dc2430; --thread: #2447f0; --tape: #ffd21f; color-scheme: light; }
+:root[data-theme='dark'] { --paper: #12172c; --ink: #eef2ff; --soft: #a9b4d6; --line: #39426a; --pin: #ff8f96; --thread: #9db1ff; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 15px/1.5 Atkinson, system-ui, sans-serif; }
+main { display: grid; gap: 16px 24px; padding: 18px; }
+h1 { font: 800 26px/1.05 Archivo, system-ui, sans-serif; font-stretch: 74%; overflow-wrap: anywhere; }
+.top { display: flex; align-items: center; gap: 10px; }
+.sign { padding: 3px 12px; border-radius: 4px; background: #2447f0; color: #fff; font: 800 15px/1.4 Archivo, system-ui, sans-serif; }
+.sum { max-width: 60ch; margin-top: 6px; color: var(--soft); }
+/* The tape with both scores. */
+.tape { position: relative; height: 34px; margin: 34px 12px 44px; border-radius: 4px; background: repeating-linear-gradient(90deg, rgb(27 35 64 / 0.85) 0 1.5px, transparent 1.5px 10%) 0 0 / 100% 12px no-repeat, repeating-linear-gradient(90deg, rgb(27 35 64 / 0.6) 0 1px, transparent 1px 2%) 0 0 / 100% 7px no-repeat, #ffd21f; }
+.tape b { position: absolute; top: 40px; translate: -50% 0; color: var(--pin); font: 800 22px/1 Archivo, system-ui, sans-serif; font-stretch: 72%; }
+.tape i { position: absolute; top: -24px; width: 18px; height: 18px; border-radius: 50%; translate: -50% 0; background: radial-gradient(circle at 34% 30%, #ff9da2, #dc2430 45%, #a30f1c); }
+.tape i::after { content: ''; position: absolute; left: 8px; top: 17px; width: 2px; height: 26px; background: #6d7690; }
+.tape .is { color: var(--thread); }
+.tape i.is { background: radial-gradient(circle at 34% 30%, #9fb2ff, #2447f0 45%, #1429a8); }
+.page { position: relative; width: 100%; max-width: 250px; height: 380px; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 6px #11162e; background: #fff; }
+.page img { position: absolute; inset: 0 0 auto; display: block; width: 100%; height: auto; }
+.page .new { clip-path: inset(0 0 0 var(--at)); }
+.page::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--at); border-left: 3px dashed #2447f0; translate: -1.5px 0; pointer-events: none; }
+.page input { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
+.page:has(input:focus-visible) { outline: 3px solid var(--thread); outline-offset: 9px; }
+ol { padding: 0; list-style: none; }
+li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 7px 0; border-bottom: 2px dotted var(--line); font-weight: 700; }
+.pair { white-space: nowrap; font: 800 17px/1.45 Archivo, system-ui, sans-serif; font-stretch: 72%; }
+.was { color: var(--pin); }
+.is { color: var(--thread); }
+.pair .is::before { content: ''; display: inline-block; width: 24px; margin: 0 7px 5px; border-top: 2.5px dashed currentColor; }
+.owner { color: var(--soft); font-weight: 400; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+button { min-height: 44px; padding: 8px 18px; border: 2px solid var(--ink); border-radius: 10px; background: none; color: inherit; font: 700 15px/1.3 Atkinson, system-ui, sans-serif; cursor: pointer; }
+button.main { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 3px solid var(--thread); outline-offset: 2px; }
+button[hidden] { display: none; }
+/* While the review is running, a thread is pulled through. */
+.wait { height: 0; margin: 22px 0 8px; border-top: 4px dashed var(--thread); animation: sew 2.4s linear infinite; }
+@keyframes sew { from { clip-path: inset(-4px 100% -4px 0); } 80%, to { clip-path: inset(-4px 0 -4px 0); } }
+@media (min-width: 620px) { main.done { grid-template-columns: 250px minmax(0, 1fr); } main.done .top, main.done .sum { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .wait { animation: none; } }
+</style>
+</head>
+<body>
+<main id="room"><div class="top"><span class="sign">Site</span><h1>Opening the review</h1></div><div class="wait"></div></main>
+<script>
+// Talks to the chat around it with JSON-RPC over postMessage, as the MCP Apps extension describes it.
+const room = document.getElementById('room');
+const waiting = new Map();
+let last = 0, able = {}, asked = 0;
+const post = (message) => parent.postMessage({ jsonrpc: '2.0', ...message }, '*');
+const ask = (method, params) => new Promise((done, fail) => { const id = ++last; waiting.set(id, { done, fail }); post({ id, method, params }); });
+const h = (name, props, ...inside) => { const el = Object.assign(document.createElement(name), props); el.append(...inside.filter((x) => x !== null)); return el; };
+
+function dress(context) {
+  if (context?.theme) document.documentElement.dataset.theme = context.theme;
+}
+
+function show(told) {
+  if (!told || !told.state) return;
+  clearTimeout(asked);
+  if (told.state === 'done') return showReport(told.id, told.report);
+  const failed = told.state === 'failed';
+  room.className = '';
+  room.replaceChildren(
+    h('div', { className: 'top' }, h('span', { className: 'sign' }, 'Site'), h('h1', {}, failed ? 'This didn’t work out' : told.state === 'running' ? 'The page is on the table' : 'Waiting for a free browser')),
+    failed ? h('p', { className: 'sum' }, told.reason) : h('div', { className: 'wait' }),
+    failed ? null : h('p', { className: 'sum', role: 'status' }, told.state === 'running' ? 'It is measured, repaired and measured again. This takes about a minute.' : told.ahead ? `${told.ahead} before this one.` : 'It starts in a moment.'));
+  if (failed || !told.id || !able.serverTools) return;
+  // The view looks again by itself, so nobody has to ask.
+  asked = setTimeout(() => ask('tools/call', { name: 'get_review', arguments: { id: told.id } }).then((r) => show(r.structuredContent), () => undefined), 2500);
+}
+
+function showReport(id, r) {
+  const at = 52;
+  const page = h('div', { className: 'page' },
+    h('img', { src: r.pictures.before, alt: 'The page as it was found' }),
+    h('img', { src: r.pictures.after, alt: 'The page with the repairs', className: 'new' }),
+    h('input', { type: 'range', min: 0, max: 100, value: at, ariaLabel: 'Slide between before and after' }));
+  page.style.setProperty('--at', `${at}%`);
+  page.querySelector('input').addEventListener('input', (e) => page.style.setProperty('--at', `${e.target.value}%`));
+  const mark = (v, name) => { const list = [h('i', { className: name }), h('b', { className: name }, String(v))]; for (const el of list) el.style.left = `${Math.min(98, Math.max(2, v))}%`; return list; };
+  const things = r.things.slice(0, 7).map((t) => h('li', {}, h('span', {}, t.title),
+    t.before && t.after ? h('span', { className: 'pair' }, h('span', { className: 'was' }, t.before), h('span', { className: 'is' }, t.after)) : h('span', { className: 'owner' }, t.repaired ? 'repaired' : 'needs you')));
+  const whole = h('button', { type: 'button', className: 'main' }, 'Open the whole report');
+  whole.addEventListener('click', () => (able.openLinks ? ask('ui/open-link', { url: r.whole }).catch(() => undefined) : open(r.whole, '_blank', 'noopener')));
+  const repair = h('button', { type: 'button', hidden: !able.message }, 'Bring the repairs into my code');
+  repair.addEventListener('click', () => ask('ui/message', { role: 'user', content: [{ type: 'text', text: `Get the repairs of review ${id} and bring them into my source code.` }] }).catch(() => undefined));
+  const more = r.things.length - things.length;
+  room.className = 'done';
+  room.replaceChildren(
+    h('div', { className: 'top' }, h('span', { className: 'sign' }, 'Site'), h('h1', {}, r.host)), h('p', { className: 'sum' }, r.summary),
+    page,
+    h('div', {},
+      h('div', { className: 'tape', role: 'img', ariaLabel: `${r.score.before} of 100 as it is, ${r.score.after} with the repairs` }, ...mark(r.score.before, ''), ...mark(r.score.after, 'is')),
+      h('ol', {}, ...things), more > 0 ? h('p', { className: 'sum' }, `And ${more} more.`) : null,
+      h('div', { className: 'row' }, whole, repair)));
+}
+
+addEventListener('message', ({ source, data }) => {
+  if (source !== parent || data?.jsonrpc !== '2.0') return;
+  if (data.id !== undefined && !data.method) {
+    const { done, fail } = waiting.get(data.id) ?? {};
+    waiting.delete(data.id);
+    return data.error ? fail?.(data.error) : done?.(data.result);
+  }
+  if (data.method === 'ui/notifications/tool-result') show(data.params?.structuredContent);
+  if (data.method === 'ui/notifications/host-context-changed') dress(data.params);
+  if (data.method === 'ui/notifications/tool-cancelled') show({ state: 'failed', reason: 'The chat stopped this review.' });
+  if (data.method === 'ui/resource-teardown') { clearTimeout(asked); post({ id: data.id, result: {} }); }
+  if (data.method === 'ping') post({ id: data.id, result: {} });
+});
+
+ask('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'site-report', version: '1.0.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then((host) => {
+  able = host.hostCapabilities ?? {};
+  dress(host.hostContext);
+  post({ method: 'ui/notifications/initialized' });
+  new ResizeObserver(() => post({ method: 'ui/notifications/size-changed', params: { height: Math.ceil(document.documentElement.getBoundingClientRect().height) } })).observe(document.documentElement);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // For `npm run dev:server`: the same server on your own computer, without an account and without the model.
+  "name": "site-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "SITE_ORIGIN": "http://localhost:5173" },
+  "browser": { "binding": "BROWSER" },
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "TABLE", "class_name": "Table" }] },
+  "exports": {
+    "Desk": { "type": "durable-object", "storage": "sqlite" },
+    "Table": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
