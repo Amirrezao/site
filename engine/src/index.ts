@@ -5,6 +5,6 @@ export { lookBack, type LookBack } from './back';
 export { compareReports, wordsToFind } from './again';
 export { ReviewError, type BrowserLike, type Host, type PageLike } from './port';
 export type { Critic, Look, Note, Notes, Verdict } from './agent/critic';
-export { doubt, isOnPage, prove, type TurnedDown } from './agent/proof';
+export { doubt, isOnPage, leansOn, prove, type TurnedDown } from './agent/proof';
 export { gemma, type Runner } from './agent/gemma';
 export { linkKey, placeOf, readLink } from './url';

@@ -1,5 +1,5 @@
 import type { Look, Notes } from './agent/critic';
-import { prove, type TurnedDown } from './agent/proof';
+import { leansOn, prove, type TurnedDown } from './agent/proof';
 import { compareReports, wordsToFind } from './again';
 import { assemble, groupIssues, hasPlace, labelsFor } from './assemble';
 import type { KnownCompanies } from './company';
@@ -147,7 +147,7 @@ function formCode(second: SecondVisit): string {
 }
 
 /** Goes up when the checks change. Then nobody gets an older report as the answer to a new question. */
-export const EDITION = 3;
+export const EDITION = 4;
 
 /** Reviews one page from start to finish. */
 export async function review(url: string, host: Host, options: ReviewOptions): Promise<Report> {
@@ -248,6 +248,7 @@ export async function review(url: string, host: Host, options: ReviewOptions): P
     });
     if (notes) {
       const proven = prove(notes.problems, look);
+      if (leansOn(notes.summary, notes.problems.filter((n) => !proven.held.includes(n)))) notes.summary = '';
       notes.problems = proven.held;
       turnedDown = proven.turnedDown;
     }

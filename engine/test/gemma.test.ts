@@ -99,6 +99,15 @@ group('what the model answers', () => {
     expect(notes.pictures).toEqual([]);
   });
 
+  it('never ends a summary in the middle of a word', () => {
+    const end = (summary: string): string => readNotes({ ...(answer as object), summary }, page)!.summary;
+    const start = 'Your website is beautiful, but some parts are very hard to read. The buttons at the top are fine.';
+    expect(end(`${start} I also noticed that your text sizes vary a lot, which makes the page feel a bit ungl`)).toBe(start);
+    expect(end(start)).toBe(start);
+    expect(end('Fresh bread, and no price')).toBe('Fresh bread, and no price');
+    expect(end('word '.repeat(80))).toMatch(/word…$/);
+  });
+
   it('is turned down when there is nothing useful in it', async () => {
     expect(readNotes({}, page)).toBeNull();
     expect(readNotes('text', page)).toBeNull();

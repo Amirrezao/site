@@ -28,12 +28,15 @@ Safety
 
 const text = (max: number, about: string): Record<string, unknown> => ({ type: 'string', maxLength: max, description: about });
 
+/** The most letters a summary may have. The model is stopped there, even in the middle of a word. */
+const SUMMARY = 340;
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['summary', 'good', 'problems', 'words', 'description', 'pictures'],
   properties: {
-    summary: text(260, 'Two sentences for the owner: what already works, then the one thing that costs them the most visitors.'),
+    summary: text(SUMMARY, 'Two short sentences for the owner: what already works, then the one thing that costs them the most visitors.'),
     good: { type: 'array', maxItems: 2, items: text(110, 'One true, specific thing this page does well.') },
     problems: {
       type: 'array',
@@ -157,6 +160,14 @@ function line(value: unknown, max: number): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max * 0.6)).replace(/[,;:.\s]+$/, '')}…`;
 }
 
+/** Whole sentences only. What was stopped halfway goes, as long as something is left to read. */
+function sentences(value: unknown): string {
+  const all = line(value, SUMMARY);
+  if (/[.!?]["”’)]?$/.test(all)) return all;
+  const whole = /^.*[.!?]["”’)]?(?=\s)/.exec(all)?.[0] ?? '';
+  return whole.length > 40 ? whole : all.length < SUMMARY - 20 ? all : `${all.replace(/\s+\S*$/, '')}…`;
+}
+
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const AREAS = new Set<Area>(['clarity', 'reading', 'touch']);
 
@@ -184,7 +195,7 @@ export function readNotes(answer: unknown, page: Look): Notes | null {
     }))
     .filter((n) => n.title && n.why && n.advice)
     .slice(0, 3);
-  const summary = line(a.summary, 300);
+  const summary = sentences(a.summary);
   if (!summary && !problems.length) return null;
   return {
     summary,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doubt, isOnPage, prove, type Look, type Note } from '../src/index';
+import { doubt, isOnPage, leansOn, prove, type Look, type Note } from '../src/index';
 
 const item = (id: string, tag: string, text: string, look: string, h = 24) => ({ id, tag, text, look, box: { x: 0, y: 0, w: 200, h }, path: id, selector: id });
 
@@ -49,6 +49,16 @@ describe('a note has to hold up against the page', () => {
     expect(doubt(note({ title: 'The imprint is too pale', elements: ['r3'] }), page)).toMatch(/already found/);
     expect(doubt(note({ title: 'The text is very small', elements: ['r2'] }), page)).toMatch(/18 px/);
     expect(doubt(note({ title: 'The booking button is too small', elements: ['r4'] }), page)).toMatch(/52 px/);
+  });
+
+  it('knows the other words for pale, and does not repeat what was measured', () => {
+    const lost = note({ title: 'Top buttons are hard to see', why: 'The menu icon is very dark and gets lost on the image.', quote: 'Welcome to our website', elements: [] });
+    expect(doubt(lost, page)).toMatch(/15\.9 to 1/);
+    expect(leansOn('Beautiful, but the buttons are difficult to see against the background.', [lost])).toBe(true);
+    expect(leansOn('Beautiful, but nobody finds the prices.', [lost])).toBe(false);
+    const photo = { ...page, found: ['The words get lost on the photo', 'Too many sizes of text'], items: [item('r1', 'p', 'The ring', '14px/400 #333333 on a picture')] };
+    expect(doubt(note({ title: 'Text is hard to read on the main image', elements: ['r1'] }), photo)).toMatch(/already found/);
+    expect(doubt(note({ title: 'Inconsistent text sizes', elements: ['r1'] }), photo)).toMatch(/already found/);
   });
 
   it('turns down a note that points at nothing', () => {

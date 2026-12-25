@@ -20,7 +20,9 @@ const FACTS: { label: string; thing: string; name: string }[] = [
 
 const PRICE = /(?:[$€£¥₹]|\b(?:usd|eur|gbp|chf)\b)\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:€|£|kr\b|zł|chf\b)/i;
 
-const PALE = /\b(?:contrast|pale|faint|washed[- ]out|too light|blends? in(?:to)?|fades? (?:away|into))\b/i;
+// The model has many words for one thing, and "hard to see against the photo" is as much about contrast as "pale".
+const PALE = /\b(?:contrast|pale|faint|washed[- ]out|(?:too|very) (?:light|dark)|blends? in(?:to)?|fades? (?:away|into)|(?:hard|difficult) to (?:see|make out)|(?:gets?|are|is) lost (?:on|in|against)|(?:hard|difficult) to read (?:on|against|over)|(?:see|read) against)\b/i;
+const SIZES = /\b(?:many|different|inconsistent|mixed|vary|varying|various)\b[^.!?]{0,24}\bsizes?\b|\bsizes?\b[^.!?]{0,24}\b(?:vary|varies|inconsistent|differ)\b/i;
 const SMALL = /\b(?:tiny|too small|small (?:text|print|letters|type|font)|(?:text|letters|type|font) (?:is|are) (?:very )?small)\b/i;
 const THIN = /\bbuttons?\b[^.!?]{0,40}\b(?:tiny|too small|small|thin)\b|\b(?:tiny|small|thin) buttons?\b/i;
 
@@ -33,9 +35,10 @@ interface Looks {
 
 /** The outline carries its measurements as text for the model. Here they become numbers again. */
 function looksOf(note: Note, page: Look): Looks[] {
-  return note.elements
-    .map((id) => page.items.find((i) => i.id === id))
-    .filter((i) => i !== undefined)
+  const pointed = note.elements.map((id) => page.items.find((i) => i.id === id)).filter((i) => i !== undefined);
+  // Without an id, the quote says what is meant.
+  const meant = plain(note.quote);
+  return (pointed.length || !meant ? pointed : page.items.filter((i) => plain(i.text).includes(meant)))
     .map((i) => {
       const [, size, contrast] = /^(\d+)px\/\S+ \S+ on \S+ \(([\d.]+)\)/.exec(i.look) ?? [];
       return { size: Number(size ?? NaN), contrast: Number(contrast ?? NaN), height: i.box.h, tag: i.tag };
@@ -73,13 +76,15 @@ export function doubt(note: Note, page: Look): string | null {
     if (price) return `It says that there are no prices. The page says “${price}”.`;
   }
 
+  if (SIZES.test(said) && page.found.some((f) => /sizes of text/i.test(f))) return 'The measurements had already found this.';
+
   const looks = looksOf(note, page);
   const inks = looks.map((l) => l.contrast).filter((c) => !Number.isNaN(c));
   if (PALE.test(said) && inks.length) {
     const lowest = Math.min(...inks);
     if (lowest >= 7) return `It calls the words pale. Their contrast is ${lowest.toFixed(1)} to 1, and 4.5 is enough.`;
     if (lowest < 4.5) return 'The measurements had already found this.';
-  }
+  } else if (PALE.test(said) && page.found.some((f) => /lost on the photo/i.test(f))) return 'The measurements had already found this.';
   const buttons = looks.filter((l) => l.tag === 'button');
   if (THIN.test(said) && buttons.length) {
     const lowest = Math.min(...buttons.map((b) => b.height));
@@ -94,6 +99,10 @@ export function doubt(note: Note, page: Look): string | null {
   const about = note.elements.length || note.quote || /\b(?:no|not|missing|without|nowhere|lacks?|can[’']?t)\b/i.test(said);
   return about ? null : 'It does not point at anything on this page.';
 }
+
+/** True when a summary leans on something that a turned-down note claimed. Then nobody should read it. */
+export const leansOn = (summary: string, dropped: Note[]): boolean =>
+  [PALE, SMALL, THIN, SIZES].some((claim) => claim.test(summary) && dropped.some((n) => claim.test(`${n.title}. ${n.why}`)));
 
 /** Splits the notes into the ones that hold up and the ones that don't. */
 export function prove(notes: Note[], page: Look): { held: Note[]; turnedDown: TurnedDown[] } {
