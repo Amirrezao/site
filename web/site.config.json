@@ -3,7 +3,7 @@
   "tagline": "website review agent",
   "address": "https://amirrezao.github.io/site/",
   "repository": "amirrezao/site",
-  "server": "",
+  "server": "https://site.amirrezaowashab.workers.dev",
   "author": {
     "name": "Amirreza Ashab",
     "github": "https://github.com/amirrezao",
