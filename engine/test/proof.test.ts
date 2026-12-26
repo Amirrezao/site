@@ -56,9 +56,11 @@ describe('a note has to hold up against the page', () => {
     expect(doubt(lost, page)).toMatch(/15\.9 to 1/);
     expect(leansOn('Beautiful, but the buttons are difficult to see against the background.', [lost])).toBe(true);
     expect(leansOn('Beautiful, but nobody finds the prices.', [lost])).toBe(false);
-    const photo = { ...page, found: ['The words get lost on the photo', 'Too many sizes of text'], items: [item('r1', 'p', 'The ring', '14px/400 #333333 on a picture')] };
+    const photo = { ...page, found: ['The words get lost on the photo', 'Too many sizes of text', 'Nothing to press on the first screen'], items: [item('r1', 'p', 'The ring', '14px/400 #333333 on a picture')] };
     expect(doubt(note({ title: 'Text is hard to read on the main image', elements: ['r1'] }), photo)).toMatch(/already found/);
     expect(doubt(note({ title: 'Inconsistent text sizes', elements: ['r1'] }), photo)).toMatch(/already found/);
+    expect(doubt(note({ title: 'The menu button is invisible', why: 'It is the same color as the background.', elements: ['r1'] }), photo)).toMatch(/already found/);
+    expect(doubt(note({ title: 'The first screen has no way to take action', elements: ['r1'] }), photo)).toMatch(/already found/);
   });
 
   it('turns down a note that points at nothing', () => {

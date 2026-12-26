@@ -147,7 +147,7 @@ function formCode(second: SecondVisit): string {
 }
 
 /** Goes up when the checks change. Then nobody gets an older report as the answer to a new question. */
-export const EDITION = 5;
+export const EDITION = 6;
 
 /** Reviews one page from start to finish. */
 export async function review(url: string, host: Host, options: ReviewOptions): Promise<Report> {

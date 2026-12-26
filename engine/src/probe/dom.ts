@@ -24,9 +24,9 @@ export const fold = (): number => screen.height / zoom();
 /** Pages that read from right to left can stick out on the left, and pictures are taken from the far edge. */
 export function frame(): { zoom: number; left: number } {
   const at = scrollY;
-  scrollTo(-1e6, at);
+  scrollTo({ left: -1e6, top: at, behavior: 'instant' });
   const left = Math.max(0, -scrollX);
-  scrollTo(0, at);
+  scrollTo({ left: 0, top: at, behavior: 'instant' });
   return { zoom: zoom(), left };
 }
 

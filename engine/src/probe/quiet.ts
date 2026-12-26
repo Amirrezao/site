@@ -62,14 +62,14 @@ const STILL = 'site-still';
 
 /**
  * Many pages let their colours and sizes glide to a new value. Whoever measures during the way gets
- * numbers that are neither here nor there, so from now on everything arrives at once. Inside a layer
+ * numbers that are neither here nor there, and pages that scroll softly are still on their way up. So from now on everything arrives at once. Inside a layer
  * this also wins against lines of the page that are marked as important.
  */
 export function holdStill(): void {
   if (document.getElementById(STILL)) return;
   const style = document.createElement('style');
   style.id = STILL;
-  style.textContent = '@layer site-still { *, ::before, ::after { transition: none !important; } }';
+  style.textContent = '@layer site-still { *, ::before, ::after { transition: none !important; scroll-behavior: auto !important; } }';
   document.head.append(style);
 }
 
@@ -95,22 +95,35 @@ async function lookAtPictures(limit: number): Promise<void> {
   }
 }
 
+/** Bars that come and go with the scrolling need a moment to find their place once the page is back at the top. */
+async function comeToRest(): Promise<void> {
+  const bars = [...document.querySelectorAll<HTMLElement>('header, nav, [class*="header" i], [id*="header" i]')].slice(0, 60);
+  const where = (): string => [scrollY, ...bars.map((b) => Math.round(b.getBoundingClientRect().top))].join();
+  let last = '';
+  for (let i = 0, same = 0; i < 25 && same < 3; i++) {
+    const now = where();
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await new Promise((r) => setTimeout(r, 60));
+  }
+}
+
 /** Scrolls through the page once, so pictures and sections that wait for the visitor appear. */
 export async function wake(depth: number): Promise<number> {
   holdStill();
   const limit = depth / zoom();
   const height = Math.min(limit, document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += fold() * 0.8) {
-    scrollTo(0, y);
+    scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => setTimeout(r, 60));
   }
   await lookAtPictures(limit);
-  scrollTo(0, 0);
+  scrollTo({ top: 0, behavior: 'instant' });
   const waiting = [...document.images].filter((i) => !i.complete && i.getBoundingClientRect().top < limit);
   await Promise.race([
     Promise.all(waiting.map((i) => i.decode().catch(() => undefined))),
     new Promise((r) => setTimeout(r, 2500)),
   ]);
-  await new Promise((r) => setTimeout(r, 250));
+  await comeToRest();
   return document.documentElement.scrollHeight;
 }

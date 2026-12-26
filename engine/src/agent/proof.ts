@@ -21,8 +21,9 @@ const FACTS: { label: string; thing: string; name: string }[] = [
 const PRICE = /(?:[$€£¥₹]|\b(?:usd|eur|gbp|chf)\b)\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:€|£|kr\b|zł|chf\b)/i;
 
 // The model has many words for one thing, and "hard to see against the photo" is as much about contrast as "pale".
-const PALE = /\b(?:contrast|pale|faint|washed[- ]out|(?:too|very) (?:light|dark)|blends? in(?:to)?|fades? (?:away|into)|(?:hard|difficult) to (?:see|make out)|(?:gets?|are|is) lost (?:on|in|against)|(?:hard|difficult) to read (?:on|against|over)|(?:see|read) against)\b/i;
+const PALE = /\b(?:contrast|invisible|same colou?r as|pale|faint|washed[- ]out|(?:too|very) (?:light|dark)|blends? in(?:to)?|fades? (?:away|into)|(?:hard|difficult) to (?:see|make out)|(?:gets?|are|is) lost (?:on|in|against)|(?:hard|difficult) to read (?:on|against|over)|(?:see|read) against)\b/i;
 const SIZES = /\b(?:many|different|inconsistent|mixed|vary|varying|various)\b[^.!?]{0,24}\bsizes?\b|\bsizes?\b[^.!?]{0,24}\b(?:vary|varies|inconsistent|differ)\b/i;
+const NO_START = /\bfirst screen\b[^.!?]{0,40}\b(?:no (?:button|way|link|clear)|nothing|without)\b|\b(?:no (?:button|way|link)|nothing)\b[^.!?]{0,60}\b(?:first screen|when they (?:arrive|land)|right away|immediately)\b/i;
 const SMALL = /\b(?:tiny|too small|small (?:text|print|letters|type|font)|(?:text|letters|type|font) (?:is|are) (?:very )?small)\b/i;
 const THIN = /\bbuttons?\b[^.!?]{0,40}\b(?:tiny|too small|small|thin)\b|\b(?:tiny|small|thin) buttons?\b/i;
 
@@ -77,6 +78,8 @@ export function doubt(note: Note, page: Look): string | null {
   }
 
   if (SIZES.test(said) && page.found.some((f) => /sizes of text/i.test(f))) return 'The measurements had already found this.';
+
+  if (NO_START.test(said) && page.found.some((f) => /press on the first screen/i.test(f))) return 'The measurements had already found this.';
 
   const looks = looksOf(note, page);
   const inks = looks.map((l) => l.contrast).filter((c) => !Number.isNaN(c));

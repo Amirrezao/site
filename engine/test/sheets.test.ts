@@ -49,16 +49,20 @@ describe.skipIf(!existsSync(CHROME))('a page made with a website builder', () =>
 
   it('waits in front of pictures that are fetched once somebody stops there', async () => {
     const row = '<div style="height: 900px"></div><img data-src width="350" height="233" alt="Dish">';
-    await open(`<!doctype html><title>Menu</title><h1>Menu</h1>${row.repeat(4)}<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src width="350" height="233" alt="Chef"><script>
+    await open(`<!doctype html><title>Menu</title><style>html { scroll-behavior: smooth }</style><header style="position: fixed; top: 0; height: 40px">Lupo</header><h1>Menu</h1>${row.repeat(4)}<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src width="350" height="233" alt="Chef"><script>
       let timer;
       const load = () => { for (const i of document.querySelectorAll('img[data-src]')) { const b = i.getBoundingClientRect(); if (b.top < innerHeight && b.bottom > 0) { i.removeAttribute('data-src'); i.src = ${JSON.stringify(PHOTO)} } } };
+      // A bar that glides after the scrolling, the way some builders do it.
+      let bar = 0, goal = 0;
+      const glide = () => { bar += Math.sign(goal - bar) * Math.min(20, Math.abs(goal - bar)); document.querySelector('header').style.top = bar + 'px'; if (bar !== goal) setTimeout(glide, 16) };
+      addEventListener('scroll', () => { goal = scrollY ? 300 : 0; glide() });
       addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(load, 150) });
     </script>`);
-    await ask('wake(3500)');
+    // The way home is as short as the way down, also where a page scrolls softly.
+    expect(await page.evaluate(`window.__site.wake(3500).then(() => [scrollY, document.querySelector('header').getBoundingClientRect().top])`)).toEqual([0, 0]);
     const shown = await page.evaluate(() => [...document.images].map((i) => i.naturalWidth > 1));
     // The ones below the part that is looked at are left alone.
     expect(shown.slice(0, 3)).toEqual([true, true, true]);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   it('sees the empty box behind the words, and leaves white words on a dark one alone', async () => {
