@@ -47,6 +47,20 @@ describe.skipIf(!existsSync(CHROME))('a page made with a website builder', () =>
   });
   afterAll(() => browser?.close());
 
+  it('waits in front of pictures that are fetched once somebody stops there', async () => {
+    const row = '<div style="height: 900px"></div><img data-src width="350" height="233" alt="Dish">';
+    await open(`<!doctype html><title>Menu</title><h1>Menu</h1>${row.repeat(4)}<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src width="350" height="233" alt="Chef"><script>
+      let timer;
+      const load = () => { for (const i of document.querySelectorAll('img[data-src]')) { const b = i.getBoundingClientRect(); if (b.top < innerHeight && b.bottom > 0) { i.removeAttribute('data-src'); i.src = ${JSON.stringify(PHOTO)} } } };
+      addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(load, 150) });
+    </script>`);
+    await ask('wake(3500)');
+    const shown = await page.evaluate(() => [...document.images].map((i) => i.naturalWidth > 1));
+    // The ones below the part that is looked at are left alone.
+    expect(shown.slice(0, 3)).toEqual([true, true, true]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
   it('sees the empty box behind the words, and leaves white words on a dark one alone', async () => {
     await open(BUILT);
     const pale = await ask<RawIssue | null>('stillPale()');

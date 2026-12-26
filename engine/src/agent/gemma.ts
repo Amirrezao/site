@@ -74,9 +74,14 @@ const SCHEMA = {
   },
 };
 
-/** What it is asked for when the long answer did not arrive. */
-const { summary, good, problems, description } = SCHEMA.properties;
-const SHORT = { ...SCHEMA, required: ['summary', 'good', 'problems', 'description'], properties: { summary, good, problems: { ...problems, maxItems: 2 }, description } };
+type Fields = typeof SCHEMA.properties;
+const only = <K extends keyof Fields>(...names: K[]) => ({ ...SCHEMA, required: names as string[], properties: Object.fromEntries(names.map((n) => [n, SCHEMA.properties[n]])) as Pick<Fields, K> });
+
+/** The work is split in two and asked for at the same time. That halves the wait, and one half can fail without the other. */
+const OPINION = only('summary', 'good', 'problems');
+const WORDS = only('words', 'description', 'pictures');
+/** What it is asked for when the opinion did not arrive. */
+const SHORT = { ...OPINION, properties: { ...OPINION.properties, problems: { ...OPINION.properties.problems, maxItems: 2 } } };
 
 /** Text from the website, made harmless: one line, no brackets that could close the page block. */
 const quote = (value: string, max: number): string =>
@@ -232,11 +237,13 @@ export function gemma(run: Runner, name = 'Gemma 4 26B'): Critic {
     async look(page) {
       const started = Date.now();
       const content = [{ type: 'text', text: describe(page) }, picture(page.phone), picture(page.marked), picture(page.laptop)];
+      const words = ask(content, WORDS, 1000).catch(() => null);
       let reason: unknown = 'The model gave no usable answer.';
-      for (const [schema, tokens] of [[SCHEMA, 2600], [SHORT, 1300]] as const) {
+      for (const [schema, tokens] of [[OPINION, 1900], [SHORT, 1200]] as const) {
         try {
-          const notes = readNotes(await ask(content, schema, tokens), page);
-          if (notes) return notes;
+          const opinion = await ask(content, schema, tokens);
+          const notes = readNotes(opinion, page);
+          if (notes) return readNotes({ ...((await words) as object | null), ...(opinion as object) }, page) ?? notes;
         } catch (error) {
           reason = error;
         }

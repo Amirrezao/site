@@ -73,6 +73,28 @@ export function holdStill(): void {
   document.head.append(style);
 }
 
+const asked = new WeakSet<Element>();
+/** Nothing there yet, or only the tiny stand-in that waits for the real one. */
+const isEmpty = (i: HTMLImageElement): boolean => !i.currentSrc || (i.currentSrc.startsWith('data:') && Object.keys(i.dataset).some((k) => /src/i.test(k)));
+
+/**
+ * Pictures that a script fetches once somebody stops in front of them. Website builders do that, and a quick
+ * scroll leaves an empty space. A picture that is still missing after a proper look stays missing.
+ */
+async function lookAtPictures(limit: number): Promise<void> {
+  const missing = [...document.images]
+    .map((image) => ({ image, box: image.getBoundingClientRect() }))
+    .filter(({ image, box }) => !asked.has(image) && isEmpty(image) && box.top + scrollY < limit && (box.width > 20 || (image.parentElement?.getBoundingClientRect().width ?? 0) > 20))
+    .sort((a, b) => a.box.top - b.box.top);
+  const until = performance.now() + 5000;
+  for (const { image } of missing) {
+    asked.add(image);
+    if (!isEmpty(image) || performance.now() > until) continue;
+    image.scrollIntoView({ block: 'center', behavior: 'instant' });
+    for (let i = 0; i < 12 && isEmpty(image); i++) await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 /** Scrolls through the page once, so pictures and sections that wait for the visitor appear. */
 export async function wake(depth: number): Promise<number> {
   holdStill();
@@ -82,6 +104,7 @@ export async function wake(depth: number): Promise<number> {
     scrollTo(0, y);
     await new Promise((r) => setTimeout(r, 60));
   }
+  await lookAtPictures(limit);
   scrollTo(0, 0);
   const waiting = [...document.images].filter((i) => !i.complete && i.getBoundingClientRect().top < limit);
   await Promise.race([

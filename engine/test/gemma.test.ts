@@ -81,12 +81,19 @@ group('what the model answers', () => {
     const sent: string[] = [];
     const critic = gemma((input) => {
       sent.push(JSON.stringify(input.response_format));
-      return sent.length === 1 ? Promise.reject(new Error('3043: Internal server error')) : Promise.resolve(answer);
+      const opinion = sent.at(-1)!.includes('"problems"');
+      const { words, description, ...rest } = answer;
+      if (!opinion) return Promise.resolve({ words, description });
+      return sent.filter((s) => s.includes('"problems"')).length === 1 ? Promise.reject(new Error('3043: Internal server error')) : Promise.resolve(rest);
     });
-    expect((await critic.look(page)).summary).toBe(answer.summary);
-    expect(sent).toHaveLength(2);
-    expect(sent[0]).toContain('"pictures"');
-    expect(sent[1]).not.toContain('"pictures"');
+    expect(await critic.look(page)).toMatchObject({ summary: answer.summary, words: [{ id: 'r2', text: 'Order bread' }] });
+    expect(sent).toHaveLength(3);
+    expect(sent.filter((s) => s.includes('"maxItems":2')).length).toBeGreaterThan(0);
+  });
+
+  it('does without the other half when that one never comes', async () => {
+    const critic = gemma((input) => (JSON.stringify(input.response_format).includes('"problems"') ? Promise.resolve(answer) : Promise.reject(new Error('too slow'))));
+    expect((await critic.look(page)).problems).toHaveLength(2);
   });
 
   it('is cleaned before anyone sees it', () => {
