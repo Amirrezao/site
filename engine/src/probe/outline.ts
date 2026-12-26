@@ -1,5 +1,5 @@
 import { contrast, hex, parseColor } from './color';
-import { backdrop, boxOf, isSeen, looksLikeButton, ownText, pathOf, selectorFor, textElements, words } from './dom';
+import { backdrop, boxOf, isSeen, looksLikeButton, ownText, pathOf, selectorFor, textElements, words, wordsInSight } from './dom';
 import type { Outline } from './contract';
 
 const TAGS: Record<string, string> = { A: 'link', BUTTON: 'button', IMG: 'picture', INPUT: 'field', SELECT: 'field', TEXTAREA: 'field' };
@@ -31,6 +31,8 @@ export function outline(max: number): Outline {
       let look: string;
       if (el instanceof HTMLImageElement) {
         look = `file ${el.naturalWidth}x${el.naturalHeight}`;
+      } else if (words(el) && !wordsInSight(el).length) {
+        look = 'an icon, its words are for screen readers only';
       } else {
         const b = backdrop(el);
         const ink = parseColor(style.color);

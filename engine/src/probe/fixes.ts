@@ -1,6 +1,6 @@
 import { chroma, contrast, hex, luminance, over, parseColor, pushApart, type Rgba } from './color';
 import {
-  backdrop, boxOf, find, isSeen, looksLikeButton, loudest, needed, ownText, pageUrl, pathOf, selectorFor, selectorsFor, strongSelectorFor, textElements, words,
+  backdrop, boxOf, find, isSeen, looksLikeButton, loudest, needed, ownText, pageUrl, pathOf, selectorFor, selectorsFor, strongSelectorFor, textElements, words, wordsInSight,
 } from './dom';
 import { localData } from './business';
 import { barItems } from './errands';
@@ -636,9 +636,13 @@ export function apply(changes: Change[], labels: Record<string, string> = {}): s
         if (!had) el.removeAttribute('id');
       });
     } else if (c.kind === 'text') {
-      const old = [...el.childNodes];
-      el.textContent = c.value;
-      undo.push(() => el.replaceChildren(...old));
+      // New words take the place of the old ones, and an arrow or an icon beside them stays.
+      const [first, ...rest] = wordsInSight(el);
+      if (!first) continue;
+      const old = [first, ...rest].map((node) => [node, node.data] as const);
+      first.data = c.value;
+      for (const node of rest) node.data = '';
+      undo.push(() => old.forEach(([node, data]) => (node.data = data)));
     } else wrapPhone(el, c.text, c.tel);
   }
   return css;

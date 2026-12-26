@@ -50,7 +50,8 @@ function wordChanges(first: FirstVisit, notes: Notes): Change[] {
   const empty = first.issues.find((i) => i.rule === 'headline-empty')?.nodes[0]?.path;
   for (const w of notes.words.slice(0, 3)) {
     const item = first.outline.items.find((i) => i.id === w.id);
-    if (!item || !/^(h[1-3]|button|link)$/.test(item.tag) || !w.text || w.text.length > 70) continue;
+    if (!item || !/^(h[1-3]|button|link)$/.test(item.tag) || !w.text || w.text.length > 70 || item.look.startsWith('an icon')) continue;
+    if (w.text.trim().toLowerCase() === item.text.trim().toLowerCase()) continue;
     const rule = item.path === empty ? 'headline-empty' : 'words';
     changes.push({ kind: 'text', rule, path: item.path, selector: item.selector, value: w.text });
   }
@@ -147,7 +148,7 @@ function formCode(second: SecondVisit): string {
 }
 
 /** Goes up when the checks change. Then nobody gets an older report as the answer to a new question. */
-export const EDITION = 6;
+export const EDITION = 7;
 
 /** Reviews one page from start to finish. */
 export async function review(url: string, host: Host, options: ReviewOptions): Promise<Report> {

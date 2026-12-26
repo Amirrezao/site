@@ -47,6 +47,20 @@ describe.skipIf(!existsSync(CHROME))('a page made with a website builder', () =>
   });
   afterAll(() => browser?.close());
 
+  it('changes the words of a button, and never the icon beside them', async () => {
+    await open(`<!doctype html><title>Lupo</title><style>.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0) } a, button { padding: 10px 16px; border: 1px solid; background: #fff }</style>
+      <button id="menu"><span class="sr">Open Menu</span><i style="display: block; width: 30px; height: 2px; background: #000"></i></button>
+      <a id="go" href="/book"><span>Click here</span> <svg width="12" height="12"><path d="M0 6h12" stroke="#000"/></svg></a>`);
+    const { items } = await ask<{ items: { path: string; selector: string; text: string; look: string }[] }>('outline(20)');
+    const [menu, go] = ['Open Menu', 'Click here'].map((t) => items.find((i) => i.text === t)!);
+    expect(menu!.look).toMatch(/^an icon/);
+    expect(go!.look).toMatch(/^16px/);
+    const change = (at: { path: string; selector: string }, value: string): Change => ({ kind: 'text', rule: 'words', path: at.path, selector: at.selector, value });
+    await ask(`apply(${JSON.stringify([change(menu!, 'See the menu'), change(go!, 'Book a table')])})`);
+    const now = await page.evaluate(() => ['menu', 'go'].map((id) => document.getElementById(id)!).map((el) => [el.textContent!.trim(), el.querySelectorAll('i, svg').length]));
+    expect(now).toEqual([['Open Menu', 1], ['Book a table', 1]]);
+  });
+
   it('waits in front of pictures that are fetched once somebody stops there', async () => {
     const row = '<div style="height: 900px"></div><img data-src width="350" height="233" alt="Dish">';
     await open(`<!doctype html><title>Menu</title><style>html { scroll-behavior: smooth }</style><header style="position: fixed; top: 0; height: 40px">Lupo</header><h1>Menu</h1>${row.repeat(4)}<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src width="350" height="233" alt="Chef"><script>

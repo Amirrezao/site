@@ -106,6 +106,12 @@ group('what the model answers', () => {
     expect(notes.pictures).toEqual([]);
   });
 
+  it('never introduces a business with a complaint', () => {
+    const line = (description: string): string => readNotes({ ...(answer as object), description }, page)!.description;
+    expect(line('The menu button is invisible because it is black on a dark background.')).toBe('');
+    expect(line('Fresh sourdough and cakes in Leeds, baked every morning.')).toBe('Fresh sourdough and cakes in Leeds, baked every morning.');
+  });
+
   it('never ends a summary in the middle of a word', () => {
     const end = (summary: string): string => readNotes({ ...(answer as object), summary }, page)!.summary;
     const start = 'Your website is beautiful, but some parts are very hard to read. The buttons at the top are fine.';

@@ -80,6 +80,28 @@ export function ownText(el: Element): string {
 export const words = (el: Element): string =>
   ((el as HTMLElement).innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+/** The pieces of text in an element that people can see. Icons often carry words that only screen readers get. */
+export function wordsInSight(el: Element): Text[] {
+  const found: Text[] = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode as Text;
+    if (!node.data.trim()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const at = range.getBoundingClientRect();
+    let seen = at.width > 4 && at.height > 4 && at.right > 0;
+    for (let up = node.parentElement; seen && up; up = up === el ? null : up.parentElement) {
+      const s = getComputedStyle(up);
+      const box = up.getBoundingClientRect();
+      const cut = s.overflowX !== 'visible' && s.display !== 'inline';
+      if (s.opacity === '0' || s.visibility === 'hidden' || (cut && (box.width <= 4 || box.height <= 4 || at.left >= box.right || at.right <= box.left || at.top >= box.bottom)) || /^rect\(([01]px,? ?){4}\)|^rect\(0px, 0px/.test(s.clip) || /inset\((?:50|100)%/.test(s.clipPath)) seen = false;
+    }
+    if (seen) found.push(node);
+  }
+  return found;
+}
+
 /** An exact address inside this page, used to find the element again after a reload. */
 export function pathOf(el: Element): string {
   const parts: string[] = [];
